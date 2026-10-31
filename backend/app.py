@@ -1,21 +1,6 @@
+
 from pathlib import Path
-from flask import send_from_directory
-
-BASE_DIR = Path(__file__).resolve().parent  # backend/
-FRONTEND_ROOT = BASE_DIR.parent / "frontend"
-POSSIBLE_BUILDS = [
-    FRONTEND_ROOT / "build",   # CRA
-    FRONTEND_ROOT / "dist",    # Vite
-]
-frontend_build = next((p for p in POSSIBLE_BUILDS if p.exists()), None)
-
-if frontend_build:
-    app = Flask(__name__, static_folder=str(frontend_build), static_url_path="/")
-else:
-    app = Flask(__name__)
-
-
-from flask import Flask
+from flask import Flask, send_from_directory
 from flask_cors import CORS
 import os
 import logging
@@ -28,6 +13,28 @@ from langchain_groq import ChatGroq
 from mailer import init_mail
 from langchain_huggingface import HuggingFaceEmbeddings
 
+# === Frontend Build Configuration ===
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_ROOT = BASE_DIR.parent / "frontend"
+
+POSSIBLE_BUILDS = [
+    FRONTEND_ROOT / "build",
+    FRONTEND_ROOT / "dist",
+]
+
+frontend_build = next(
+    (p for p in POSSIBLE_BUILDS if p.exists()), None
+)
+
+if frontend_build:
+    app = Flask(
+        __name__,
+        static_folder=str(frontend_build),
+        static_url_path="/"
+    )
+else:
+    app = Flask(__name__)
+
 # Import route blueprints
 from routes.chat_routes import chat_bp
 from routes.file_routes import file_bp
@@ -35,11 +42,16 @@ from routes.quiz_routes import quiz_bp
 from routes.progress_routes import progress_bp
 from routes.conversation_routes import conversation_bp
 
-# === Load Environment Variables ===
-load_dotenv()
+# === Load Environment Variables from frontend/.env ===
+BASE_DIR = Path(__file__).resolve().parent
+FRONTEND_ENV = BASE_DIR.parent / "frontend" / ".env"
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "https://bhrwvazkvsebdxstdcow.supabase.co/")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+load_dotenv(dotenv_path=FRONTEND_ENV, override=True)
+
+# === Environment Variables ===
+SUPABASE_URL = os.getenv("VITE_SUPABASE_URL")
+SUPABASE_KEY = os.getenv("VITE_SUPABASE_KEY")
+
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
@@ -53,9 +65,10 @@ ALLOWED_EXTENSIONS = {'pdf', 'doc', 'docx', 'txt'}
 logging.basicConfig(level=logging.DEBUG)
 
 # === Initialize Flask App ===
-app = Flask(__name__)
+# app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5MB
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config["GROQ_API_KEY"] = os.getenv("GROQ_API_KEY")
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # CORS(app, resources={
@@ -91,8 +104,8 @@ init_mail(app)
 
 # === Initialize Supabase & Langchain Models ===
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-llm = ChatGoogleGenerativeAI(model="gemini-2.5-flash", google_api_key=GEMINI_API_KEY, temperature=0.7)
-llm1=ChatGroq(model="gemma2-9b-it", api_key=GROQ_API_KEY, temperature=0.3)
+llm = ChatGroq(model="openai/gpt-oss-120b", api_key=GROQ_API_KEY, temperature=0.3)
+llm1=ChatGroq(model="openai/gpt-oss-120b", api_key=GROQ_API_KEY, temperature=0.3)
 memory = ConversationBufferWindowMemory(k=10, return_messages=True)
 conversation = ConversationChain(
     llm=llm,

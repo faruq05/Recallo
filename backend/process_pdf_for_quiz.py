@@ -83,7 +83,7 @@ def process_pdf_for_quiz(file_path, gemini_api_key, user_id, supabase, file_hash
 
         # 5. Setup LLM & Prompts
         llm = ChatGroq(
-            model="gemma2-9b-it", 
+            model="openai/gpt-oss-120b", 
             api_key=groq_api_key,      
             temperature=0.3
         )

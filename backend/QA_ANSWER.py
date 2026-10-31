@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 import uuid
 import json
 from supabase import create_client, Client
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_groq import ChatGroq
 from langchain.chains import LLMChain
 from langchain.prompts import PromptTemplate
 from datetime import datetime
@@ -23,7 +23,7 @@ def generate_uuid():
 
 # Prompt template for 10 MCQ questions generation
 prompt_template = PromptTemplate(
-    input_variables=["content", "difficulty","number_of_questions"],
+    input_variables=["content", "difficulty", "num_questions"],
     template = """
         You are an intelligent quiz generator.
 
@@ -70,10 +70,10 @@ prompt_template = PromptTemplate(
 
 
 # Initialize LangChain LLM chain
-def get_llm_chain(gemini_api_key: str):
-    llm = ChatGoogleGenerativeAI(
-        model="gemini-2.5-flash",
-        google_api_key=gemini_api_key,
+def get_llm_chain(groq_api_key: str):
+    llm = ChatGroq(
+        model="openai/gpt-oss-120b",
+        api_key=groq_api_key,
         temperature=0.3
     )
     return LLMChain(llm=llm, prompt=prompt_template)
@@ -108,7 +108,7 @@ def parse_mcq_response(text: str):
     return parsed_questions
 
 # Main function: generate & save questions for a topic
-# def generate_and_save_mcqs(topic_id: str, gemini_api_key: str, difficulty_mode: str = "hard",user_id: str = None):
+# def generate_and_save_mcqs(topic_id: str, groq_api_key: str, difficulty_mode: str = "hard",user_id: str = None):
 #     # Fetch topic content from Supabase
 #     topic_res = supabase.table("topics").select("merged_content").eq("topic_id", topic_id).single().execute()
 #     if not topic_res.data:
@@ -117,7 +117,7 @@ def parse_mcq_response(text: str):
 #     merged_content = topic_res.data["merged_content"]
 
 #     # Initialize chain and generate questions
-#     chain = get_llm_chain(gemini_api_key)
+#     chain = get_llm_chain(groq_api_key)
 #     llm_response = chain.run(content=merged_content, difficulty=difficulty_mode)
 
 #     # Parse questions
@@ -162,7 +162,7 @@ def parse_mcq_response(text: str):
 #     return saved_questions
 
 
-def generate_and_save_mcqs(topic_id: str, gemini_api_key: str, difficulty_mode: str = "hard", user_id: str = None):
+def generate_and_save_mcqs(topic_id: str, groq_api_key: str, difficulty_mode: str = "hard", user_id: str = None):
     # Fetch topic content
     topic_res = supabase.table("topics").select("merged_content").eq("topic_id", topic_id).single().execute()
     if not topic_res.data:
@@ -204,7 +204,7 @@ def generate_and_save_mcqs(topic_id: str, gemini_api_key: str, difficulty_mode: 
         mistake_count = len(mistake_questions)
         num_to_generate = 10 - mistake_count
 
-        chain = get_llm_chain(gemini_api_key)
+        chain = get_llm_chain(groq_api_key)
         llm_response = chain.run(content=merged_content, difficulty=difficulty_mode, num_questions=num_to_generate)
 
         # --- Parse generated questions ---

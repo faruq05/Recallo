@@ -64,48 +64,70 @@ def update_weak_topics():
     })
 
 # exam route
-@quiz_bp.route("/generate-questions", methods=['POST', 'OPTIONS'])
+@quiz_bp.route("/generate-questions", methods=["POST", "OPTIONS"])
 def generate_questions():
-    GEMINI_API_KEY = current_app.config['GEMINI_API_KEY']
-    
-    if request.method == 'OPTIONS':
-        # Respond to preflight CORS request
+
+    # Handle CORS preflight request first
+    if request.method == "OPTIONS":
         response = make_response()
-        response.headers.add("Access-Control-Allow-Origin", "http://localhost:5173")
-        response.headers.add("Access-Control-Allow-Headers", "Content-Type")
-        response.headers.add("Access-Control-Allow-Methods", "POST, OPTIONS")
+        response.headers.add(
+            "Access-Control-Allow-Origin", "http://localhost:5173"
+        )
+        response.headers.add(
+            "Access-Control-Allow-Headers", "Content-Type, Authorization"
+        )
+        response.headers.add(
+            "Access-Control-Allow-Methods", "POST, OPTIONS"
+        )
         return response, 204
 
-    data = request.get_json()
-    print("the data is ", data)
-    user_id = data.get("user_id")
-    topic_id = data.get("topic_id")
-    difficulty = data.get("difficulty_mode", "hard")
-
     try:
-        questions = generate_and_save_mcqs(topic_id, GEMINI_API_KEY, difficulty,user_id)
+        # Get Groq API key after OPTIONS check
+        GROQ_API_KEY = current_app.config.get("GROQ_API_KEY")
 
-        # Strip correct_answer for frontend
+        if not GROQ_API_KEY:
+            return jsonify({"error": "GROQ_API_KEY is not configured"}), 500
+
+        data = request.get_json()
+
+        print("the data is ", data)
+
+        user_id = data.get("user_id")
+        topic_id = data.get("topic_id")
+        difficulty = data.get("difficulty_mode", "hard")
+
+        questions = generate_and_save_mcqs(
+            topic_id, GROQ_API_KEY, difficulty, user_id
+        )
+
         questions_for_frontend = [
-            {   
-                "question_id": q["question_id"],  
+            {
+                "question_id": q["question_id"],
                 "question_text": q["question_text"],
                 "options": q["options"],
                 "correct_answer": q.get("correct_answer"),
-                "answer_text": q.get("answer_text"), 
+                "answer_text": q.get("answer_text"),
                 "explanation": q.get("explanation")
             }
             for q in questions
         ]
 
         response = jsonify({"questions": questions_for_frontend})
-        response.headers.add("Access-Control-Allow-Origin", "http://localhost:5173")
+        response.headers.add(
+            "Access-Control-Allow-Origin", "http://localhost:5173"
+        )
+
         return response, 200
+
     except Exception as e:
         import traceback
-        traceback.print_exc()  # <-- logs to terminal
+        traceback.print_exc()
+
         response = jsonify({"error": str(e)})
-        response.headers.add("Access-Control-Allow-Origin", "http://localhost:5173")
+        response.headers.add(
+            "Access-Control-Allow-Origin", "http://localhost:5173"
+        )
+
         return response, 500
 
 # submit answer
