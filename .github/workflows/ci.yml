@@ -17,7 +17,7 @@ jobs:
         with:
           version: latest
       - name: Start a local database
-        run: supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta,storage-api
+        run: supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Run tests
         working-directory: backend
         run: |

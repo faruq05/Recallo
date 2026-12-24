@@ -1,0 +1,4 @@
+.library { max-width: 860px; }
+.library-row { display: flex; align-items: center; gap: .75rem; margin-bottom: .5rem; padding: .6rem .9rem; border: 1px solid var(--cs-border); border-radius: 10px; background: var(--cs-matblack); }
+.library-icon { flex-shrink: 0; color: var(--cs-primary); }
+.library-main { flex: 1; min-width: 0; }

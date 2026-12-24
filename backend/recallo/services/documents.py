@@ -3,6 +3,7 @@ import hashlib
 import re
 
 from ..errors import ApiError
+from . import library
 from .pdf import extract_text, split_text
 
 SUMMARY = re.compile(
@@ -37,6 +38,7 @@ def save_document(app, user_id: str, name: str, data: bytes) -> dict:
         # Remove the half-saved file, or re-uploading it would be refused as a duplicate.
         app.db.table("files").delete().eq("id", file["id"]).execute()
         raise
+    library.keep(app, user_id, file["id"], data)
     return {"id": file["id"], "name": name, "chunks": len(chunks)}
 
 
