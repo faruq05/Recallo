@@ -5,7 +5,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Recallo - Your AI Study Partner for Smarter Retention</title>
-    <link rel="icon" type="image/png" href="src/assets/favicon.png" />
+    <meta name="description" content="Recallo turns your PDFs into topics, timed exams, flashcards and mind maps, and tells you when to review." />
+    <meta name="theme-color" content="#171717" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <script>
+      // Set the theme before the first paint, so light mode does not flash dark.
+      (function () {
+        var theme = "dark";
+        try { theme = localStorage.getItem("recallo-theme") === "light" ? "light" : "dark"; } catch (e) { /* storage blocked */ }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.dataset.bsTheme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

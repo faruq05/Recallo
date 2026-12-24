@@ -1,0 +1,18 @@
+# Asks the API once a day to email the topics that are due for review.
+# Set the repository variable RECALLO_API_URL and the secret RECALLO_CRON_SECRET to turn it on.
+name: Daily review reminders
+on:
+  schedule:
+    - cron: "0 2 * * *" # 08:00 in Dhaka
+  workflow_dispatch:
+permissions: {}
+jobs:
+  send:
+    if: vars.RECALLO_API_URL != ''
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          API: ${{ vars.RECALLO_API_URL }}
+          SECRET: ${{ secrets.RECALLO_CRON_SECRET }}
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 30 --retry-all-errors -X POST -H "Authorization: Bearer $SECRET" "$API/api/tasks/reminders"

@@ -1,0 +1,83 @@
+/* Calendar, PDF library, study materials and pinned text. */
+
+.calendar-month { min-width: 11rem; font-size: 1.15rem; text-align: center; }
+.calendar-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 1.25rem; align-items: start; }
+.panel.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; padding: .75rem; }
+.calendar-weekday { padding-bottom: .25rem; color: var(--muted); font-size: .8125rem; font-weight: 500; text-align: center; }
+.calendar-day { display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 104px; padding: 5px; border: 1px solid var(--line-soft); border-radius: var(--r-md); background: var(--surface-2); cursor: pointer; transition: border-color var(--quick), background-color var(--quick); }
+.calendar-day:hover { border-color: var(--line); }
+.calendar-day.outside { background: transparent; opacity: .55; }
+.calendar-day.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.calendar-day.over { background: var(--accent-soft); }
+.calendar-number { align-self: flex-start; min-width: 26px; height: 26px; padding: 0 4px; border: 0; border-radius: var(--r-full); background: none; color: var(--ink); font-size: .8125rem; }
+.calendar-day.today .calendar-number { background: var(--gold); color: var(--black); font-weight: 700; }
+.calendar-card { padding: 1px 6px; border-left: 3px solid var(--gold); border-radius: 5px; background: var(--surface-4); color: var(--ink-strong); font-size: .75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.calendar-more { color: var(--muted); font-size: .6875rem; }
+.calendar-row { display: flex; align-items: center; gap: .5rem; padding: .5rem .5rem .5rem .8rem; border-left: 3px solid var(--gold); border-radius: var(--r-sm, 8px); background: var(--surface-2); }
+.calendar-row > .link-btn { display: grid; flex: 1; min-width: 0; }
+.status-on_hold { border-left-color: var(--muted) !important; }
+.status-completed { border-left-color: var(--success) !important; }
+.status-completed .calendar-row-title, .calendar-card.status-completed { color: var(--muted); text-decoration: line-through; }
+.late { border-left-color: var(--danger) !important; }
+.calendar-add { display: grid; grid-template-columns: 1fr auto; gap: .6rem; margin-top: 1rem; }
+.calendar-add > :first-child { grid-column: 1 / -1; }
+
+.panel.library-row { display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem; }
+.library-main { display: grid; flex: 1; min-width: 0; }
+.library-actions { display: flex; }
+
+.materials-toggle { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink); font-size: .875rem; font-weight: 500; }
+.materials-toggle > svg:first-child { color: var(--accent); }
+.materials-toggle .chevron { margin-left: auto; transition: transform var(--enter); }
+.materials-toggle[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+.study-materials { display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; margin-top: .5rem; justify-items: start; }
+.panel.study-materials { margin-top: 1rem; }
+.study-materials > .panel-title { margin: 0; }
+/* A list or a grid, depending on how much room the card or page around it has. */
+.concepts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; width: 100%; container-type: inline-size; }
+.concept { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; justify-items: start; }
+.concept h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+.concept-tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+.concept-tags .chip { font-size: .75rem; white-space: normal; }
+.video-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; width: 100%; }
+.video-card { display: flex; gap: .7rem; min-width: 0; color: var(--ink); font-size: .8125rem; }
+.video-thumb { position: relative; width: 112px; flex-shrink: 0; align-self: flex-start; }
+.video-thumb img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; background: var(--surface-2); }
+.video-length { position: absolute; right: 4px; bottom: 4px; padding: 0 .3rem; border-radius: 4px; background: #000c; color: #fff; font-size: .6875rem; }
+.video-text { display: grid; align-content: start; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.video-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; color: var(--ink-strong); font-size: .875rem; font-weight: 600; }
+.video-stats { display: flex; flex-wrap: wrap; gap: .7rem; }
+.video-why { color: var(--accent); }
+.study-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--ink); }
+.video-card:hover .video-title, .study-link:hover { color: var(--accent); }
+@container (min-width: 620px) {
+  .video-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .video-card { flex-direction: column; gap: .45rem; }
+  .video-thumb { width: 100%; }
+}
+
+.selection-pin { position: fixed; z-index: 1100; transform: translateX(-50%); box-shadow: var(--shadow); }
+.btn.pins-button { position: absolute; top: .75rem; right: 1.25rem; z-index: 5; }
+.pins-panel.offcanvas { --bs-offcanvas-bg: var(--surface-1, var(--bg)); --bs-offcanvas-color: var(--ink); --bs-offcanvas-border-color: var(--line); }
+[data-theme="dark"] .pins-panel .btn-close, :root:not([data-theme="light"]) .pins-panel .btn-close { filter: invert(1) grayscale(1); }
+.pins-panel li { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: .6rem; padding: .5rem .5rem .5rem .8rem; border-left: 3px solid var(--gold); border-radius: 8px; background: var(--surface-3); }
+.pin-open { display: grid; flex: 1; min-width: 0; }
+.pin-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.pin-target .bubble, .pin-target .markdown { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: var(--r-md); }
+::highlight(pinned) { background-color: #edb437; color: #060606; }
+
+@media (max-width: 1099px) { .calendar-layout { grid-template-columns: minmax(0, 1fr); } }
+/* Phones: a day shows coloured bars, and its tasks are listed underneath. */
+@media (max-width: 599px) {
+  .panel.calendar-grid { gap: 3px; padding: .4rem; }
+  .calendar-day { min-height: 54px; padding: 2px; border-radius: 8px; }
+  .calendar-card { height: 6px; padding: 0; border-left: 0; background: var(--gold); font-size: 0; }
+  .calendar-card.status-completed { background: var(--success); }
+  .calendar-card.status-on_hold { background: var(--muted); }
+  .calendar-card.late { background: var(--danger); }
+  .panel.library-row { flex-wrap: wrap; }
+  /* The buttons get their own line, so the file name has the whole row. */
+  .library-main { flex-basis: calc(100% - 4.5rem); }
+  .library-actions { margin-left: auto; }
+  .btn.pins-button { top: .4rem; right: .6rem; }
+}

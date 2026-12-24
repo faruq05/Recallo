@@ -1,0 +1,84 @@
+# Render Blueprint: the API and the website, both on free plans.
+# Values marked "sync: false" are asked for once, in the Render dashboard.
+services:
+  - type: web
+    name: recallo-api
+    runtime: python
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 180
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional backup for text answers: https://openrouter.ai
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        fromService:
+          type: web
+          name: recallo-web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: APP_URL
+        fromService:
+          type: web
+          name: recallo-web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CRON_SECRET
+        generateValue: true
+      # The admin panel. Look up the setup code in the Render dashboard to create the Master Admin.
+      - key: ADMIN_SETUP_CODE
+        generateValue: true
+      - key: ADMIN_ENCRYPTION_KEY
+        generateValue: true
+      - key: TRUSTED_PROXIES
+        value: "1"
+      # Optional: a free YouTube Data API v3 key shows real videos under each topic.
+      - key: YOUTUBE_API_KEY
+        sync: false
+      # Optional email through https://www.brevo.com (Render's free plan blocks SMTP).
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+  - type: web
+    name: recallo-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: commit
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: recallo-api
+          envVarKey: RENDER_EXTERNAL_URL

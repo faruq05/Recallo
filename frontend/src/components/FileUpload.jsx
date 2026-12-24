@@ -1,101 +1,54 @@
-import React from "react";
-import { useEffect } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPlus } from "@fortawesome/free-solid-svg-icons";
-import { Tooltip } from "bootstrap";
+import { useId, useState } from "react";
+import { FileUp, Paperclip } from "lucide-react";
+import { MAX_UPLOAD_BYTES } from "../lib/api";
+import { useFeedback } from "../context/FeedbackContext";
 
-const FileUpload = ({ onFileSelect, disableDefaultUpload = false }) => {
-  useEffect(() => {
-    const tooltipTriggerList = document.querySelectorAll(
-      '[data-bs-toggle="tooltip"]'
-    );
-    tooltipTriggerList.forEach((tooltipTriggerEl) => {
-      new Tooltip(tooltipTriggerEl);
-    });
-  }, []);
+/** Choose a PDF. `large` gives a drop area; otherwise it is a small attach button. */
+export default function FileUpload({ onFile, disabled, large = false }) {
+  const id = useId();
+  const { notify } = useFeedback();
+  const [over, setOver] = useState(false);
 
-  const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB size limit
-
-  const handleFileChange = async (event) => {
-    const file = event.target.files[0];
+  const accept = (file) => {
     if (!file) return;
-
-    if (file.size > MAX_FILE_SIZE) {
-      alert("File size exceeds the 5MB limit.");
-      return;
-    }
-
-    if (onFileSelect) {
-      onFileSelect(file);
-    }
-
-    if (disableDefaultUpload) {
-      return; // ❌ Skip default upload if disabled
-    }
-
-    const userId = localStorage.getItem("userId");
-    if (!userId) {
-      console.error("User ID is not available.");
-      return;
-    }
-
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append("user_id", userId);
-    formData.append("message", "File upload with user_id!");
-
-    try {
-      const res = await fetch("http://127.0.0.1:5000/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-
-      if (res.ok) {
-        console.log("✅ Upload success:", data);
-      } else {
-        const errMsg = data.error || data.message || "Unknown error";
-
-        if (res.status === 409) {
-          alert("Duplicate file: " + errMsg);
-        } else if (res.status === 413) {
-          alert("File too large: " + errMsg);
-        } else {
-          alert("Upload failed: " + errMsg);
-        }
-
-        console.error("❌ Upload failed:", errMsg);
-      }
-    } catch (err) {
-      console.error("❌ Upload error:", err);
-      alert("Upload error");
-    }
+    if (!file.name.toLowerCase().endsWith(".pdf")) notify("Only PDF files are supported.", "danger");
+    else if (file.size > MAX_UPLOAD_BYTES) notify("That file is larger than 5 MB.", "danger");
+    else onFile(file);
   };
 
+  const change = (event) => {
+    const file = event.target.files[0];
+    event.target.value = ""; // allow choosing the same file again
+    accept(file);
+  };
+
+  const input = <input type="file" id={id} className="visually-hidden file-input" accept=".pdf,application/pdf" onChange={change} disabled={disabled} />;
+
+  if (!large) {
+    return (
+      <>
+        {input}
+        <label htmlFor={id} className="attach" title="Upload a PDF (up to 5 MB)">
+          <Paperclip size={17} /><span>Attach PDF</span>
+        </label>
+      </>
+    );
+  }
   return (
     <>
+      {input}
       <label
-        htmlFor="file-upload"
-        className="upload-icon chat_ic"
-        data-bs-toggle="tooltip"
-        data-bs-placement="top"
-        title="Allowed formats: PDF, DOC, DOCX, TXT. Max size: 5 MB."
+        htmlFor={id}
+        className={`dropzone ${over ? "over" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); if (!disabled) accept(e.dataTransfer.files[0]); }}
       >
-        <FontAwesomeIcon
-          icon={faPlus}
-          style={{ color: "#ffffff", cursor: "pointer" }}
-        />
+        <span className="icon-tile big"><FileUp size={32} strokeWidth={1.7} /></span>
+        <strong>{over ? "Drop it here" : "Drag and drop your PDF"}</strong>
+        <span className="muted">Up to 5 MB. Recallo finds the topics and prepares your exams.</span>
+        <span className="btn btn-cs">Browse files</span>
       </label>
-      <input
-        type="file"
-        id="file-upload"
-        style={{ display: "none" }}
-        accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
-        onChange={handleFileChange}
-      />
     </>
   );
-};
-
-export default FileUpload;
+}

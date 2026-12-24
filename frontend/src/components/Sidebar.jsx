@@ -1,166 +1,93 @@
-import React from "react";
-import { ListTodo, FileSliders, ListTree, Notebook, ChartPie, BookOpenCheck, FolderArchive, History, User, Cog  } from 'lucide-react';
-import recalloLogo from "../assets/recallo.png";
-import { Link, useLocation } from "react-router-dom";
-import { EqualApproximately } from "lucide-react";
-import { MessageCircle } from "lucide-react";
+import { NavLink, Link, useLocation } from "react-router-dom";
+import {
+  BookOpen, CalendarDays, ChartNoAxesCombined, CircleCheckBig, Files, FolderArchive, GalleryHorizontalEnd, ListTodo, MessageCircle, Microscope, Network,
+  PanelLeftClose, PanelLeftOpen, Plus, Settings, Timer, TrendingUp,
+} from "lucide-react";
+import Avatar from "./Avatar";
+import Brand from "./Brand";
+import History from "./History";
+import IconButton from "./IconButton";
+import ThemeToggle from "./ThemeToggle";
+import { useAuth } from "../context/AuthContext";
+import { displayName } from "../lib/person";
 
 const menuItems = [
-  { icon: <ListTodo />, label: "To-Do List", path: "/todo" },
-  // { icon: <FileSliders />, label: "Your Resources", path: "/resource" },
-  { icon: <ListTree />, label: "Create Topics", path: "/topics" },
-  { icon: <Notebook />, label: "Study Metrics", path: "/studymetrics" },
-  { icon: <ChartPie />, label: "Progress", path: "/progress" },
-  { icon: <BookOpenCheck />, label: "Exams", path: "/exam" },
-  { icon:  <FolderArchive />, label: "Archive Topics", path: "/archive" },
-  { icon:  <Cog />, label: "Settings", path: "/settings" },
+  { icon: MessageCircle, label: "Chat", path: "/chat" },
+  { icon: BookOpen, label: "Topics", path: "/topics" },
+  { icon: Timer, label: "Exams", path: "/exam" },
+  { icon: GalleryHorizontalEnd, label: "Flashcards", path: "/flashcards" },
+  { icon: Network, label: "Mind Maps", path: "/mindmaps" },
+  { icon: ChartNoAxesCombined, label: "Study Metrics", path: "/studymetrics" },
+  { icon: TrendingUp, label: "Progress", path: "/progress" },
+  { icon: ListTodo, label: "To-do Board", path: "/todo" },
+  { icon: CalendarDays, label: "Calendar", path: "/calendar" },
+  { icon: Files, label: "PDF Library", path: "/library" },
+  { icon: FolderArchive, label: "Archive", path: "/archive" },
+  { icon: Settings, label: "Settings", path: "/settings" },
 ];
 
-const Sidebar = ({
-  isOpen,
-  toggleSidebar,
-  toggleHistory,
-  isHistoryOpen,
-  isLoggedIn,
-}) => {
-  const location = useLocation(); // 👈 Current route
-
-  const handleSidebarToggle = () => {
-    toggleSidebar();
-    if (isHistoryOpen) toggleHistory();
-  };
+export default function Sidebar({ open, collapsed, onToggle, onClose, historyVersion }) {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
+  const Toggle = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
-    <div className={`sidebar ${isOpen ? "open" : "collapsed"}`}>
-      <div className="sidebar-header d-flex align-items-center justify-content-between p-3">
-        {isOpen && (
-          <a href="/">
-            <img
-              src={recalloLogo}
-              alt="Recallo Logo"
-              className="img-fluid logo"
-              style={{ maxWidth: "120px" }}
-            />
-          </a>
-        )}
-        <EqualApproximately
-          onClick={handleSidebarToggle}
-          className="toggle-icon sidebar-toggler"
-          style={{ color: "#ffffff", cursor: "pointer", fontSize: "1.5rem" }}
-        />
+    <aside className={`sidebar ${open ? "open" : ""} ${collapsed ? "collapsed" : ""}`} aria-label="Sidebar">
+      <div className="sidebar-top">
+        <Brand />
+        <IconButton label={open ? "Close menu" : collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={open ? onClose : onToggle}>
+          <Toggle size={19} />
+        </IconButton>
       </div>
 
-      {isLoggedIn ? (
-        <>
-          <ul className="sidebar-menu">
-            {menuItems.map((item, index) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <li
-                  key={index}
-                  className="menu-item"
-                  style={{
-                    backgroundColor: isActive
-                      ? "var(--cs-border)"
-                      : "transparent",
-                    borderRadius: "8px",
-                  }}
-                >
-                  <Link
-                    to={item.path}
-                    className="d-flex align-items-center text-white text-decoration-none w-100"
-                  >
-                    <span className="icon me-2">{item.icon}</span>
-                    {isOpen && <span className="label">{item.label}</span>}
-                  </Link>
-                </li>
-              );
-            })}
+      <Link to="/chat" className="btn btn-cs new-chat" title="New study chat" onClick={onClose}>
+        <Plus size={18} /><span className="label">New study chat</span>
+      </Link>
 
-            <li
-              onClick={toggleHistory}
-              className="d-flex align-items-center mb-3 text-white"
-              style={{
-                cursor: "pointer",
-                backgroundColor: isHistoryOpen
-                  ? "var(--cs-border)"
-                  : "transparent",
-                borderRadius: "8px",
-              }}
-            >
-              <span className="icon ">
-                <History />
-              </span>
-              {isOpen && <span className="label">History</span>}
-            </li>
-          </ul>
-
-          <div className="profile_section">
-            <li
-              className="menu-item"
-              style={{
-                backgroundColor:
-                  location.pathname === "/profile"
-                    ? "var(--cs-border)"
-                    : "transparent",
-                borderRadius: "8px",
-              }}
-            >
-              <Link
-                to="/profile"
-                className="d-flex align-items-center text-white text-decoration-none w-100"
-              >
-                <span className="icon me-2">
-                  <User />
-                </span>
-                {isOpen && <span className="label">Profile</span>}
-              </Link>
-            </li>
-            {/* Return to Chat */}
-            {location.pathname !== "/chat" && (
-              <li
-                className="menu-item chat_return"
-                style={{
-                  backgroundColor:
-                    location.pathname === "/chat"
-                      ? "var(--cs-border)"
-                      : "transparent",
-                  borderRadius: "8px",
-                }}
-              >
-                <Link
-                  to="/chat"
-                  className="d-flex align-items-center text-white text-decoration-none w-100"
-                >
-                  <span className="icon me-2 cicon">
-                    <MessageCircle />
-                  </span>
-                  {isOpen && <span className="label chat_label">Return to Chat</span>}
-                </Link>
-              </li>
-            )}
-          </div>
-        </>
+      {user ? (
+        <div className="sidebar-scroll">
+          <nav className="nav-list" aria-label="Main">
+            {menuItems.map(({ icon: Icon, label, path }) => (
+              <NavLink key={path} to={path} className="nav-item" title={collapsed ? label : undefined} onClick={onClose}>
+                <Icon /><span className="label">{label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <History version={historyVersion} onOpen={onClose} />
+        </div>
       ) : (
-        isOpen && (
-          <div className="sidebar-login-message text-center mt-4">
-            <p className="mb-4 text-start">
-              Recallo is much more than that. <br />
-              <strong>Sign in to start your study journey!</strong>
-            </p>
-            <div className="d-flex flex-column gap-2">
-              <Link to="/signin" className="btn btn-cs">
-                Log In
-              </Link>
-              <Link to="/signin" className="btn btn-cs">
-                Sign Up
-              </Link>
-            </div>
+        <div className="sidebar-scroll">
+          <div className="signed-out-card stack">
+            <h3>There’s more inside</h3>
+            <ul className="stack small muted" style={{ gap: ".5rem" }}>
+              {["Topics from your PDFs", "Timed 10-question exams", "Mind maps and flashcards", "Reviews on the right day"].map((text) => (
+                <li key={text} className="row-flex"><CircleCheckBig size={16} className="accent" />{text}</li>
+              ))}
+            </ul>
+            <Link to="/signin?view=sign_up" className="btn btn-cs btn-sm">Create free account</Link>
+            <Link to="/signin" className="btn btn-ghost btn-sm">Sign in</Link>
           </div>
-        )
+        </div>
       )}
-    </div>
-  );
-};
 
-export default Sidebar;
+      {user && (
+        <NavLink to="/research" className="research-link" title="Research Workspace" onClick={onClose}>
+          <Microscope size={19} /><span className="label">Research</span>
+        </NavLink>
+      )}
+
+      <div className="sidebar-foot">
+        {user && (
+          <Link to="/profile" className="me" title="Profile" onClick={onClose} aria-current={pathname === "/profile" ? "page" : undefined}>
+            <Avatar user={user} />
+            <span className="label" style={{ minWidth: 0 }}>
+              <strong>{displayName(user)}</strong>
+              <span className="small muted">View profile</span>
+            </span>
+          </Link>
+        )}
+        <span className={user ? "" : "push"}><ThemeToggle /></span>
+      </div>
+    </aside>
+  );
+}

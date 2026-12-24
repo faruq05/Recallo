@@ -1,104 +1,29 @@
-// GraphAnalysis.jsx
-import React from "react";
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Label,
-} from "recharts";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { formatScore } from "../lib/study";
 
-const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    const { score } = payload[0].payload;
-    return (
-      <div className="score_info">
-        <strong>Attempt #{label}</strong>
-        <br />
-        Score: <span className="grad_text fw-bold">{score}/10</span>
-      </div>
-    );
-  }
-  return null;
-};
+const Tip = ({ active, payload }) => active && payload?.length ? (
+  <div className="chart-tip">
+    <span>Exam {payload[0].payload.attempt}</span>
+    <strong>{payload[0].value}/10</strong>
+  </div>
+) : null;
 
-const GraphAnalysis = ({ history }) => {
-  if (!history || !Array.isArray(history)) return null;
-
-  const chartData = [...history]
-    .sort((a, b) => {
-      const aNum = a.attempt_number ?? 0;
-      const bNum = b.attempt_number ?? 0;
-      return aNum - bNum;
-    })
-    .map((attempt, index) => ({
-      attempt: attempt.attempt_number ?? index + 1,
-      score: attempt.score ?? 0,
-    }));
-
+/** The score of each exam on a topic, oldest first. */
+export default function GraphAnalysis({ history }) {
+  const data = history.map((a, i) => ({ attempt: i + 1, score: formatScore(a.score) }));
   return (
-    <div className="mb-3">
-      <ResponsiveContainer width="100%" height={200}>
-        <LineChart
-          data={chartData}
-          margin={{ top: 20, right: 30, left: 10, bottom: 30 }}
-        >
-          <defs>
-            <linearGradient id="scoreGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#ffcb5cff" stopOpacity={0.8} />
-              <stop offset="95%" stopColor="#ce8d00ff" stopOpacity={0.4} />
-            </linearGradient>
-          </defs>
-
-          <CartesianGrid strokeDasharray="3 3" stroke="#444" />
-          <XAxis dataKey="attempt" stroke="#fff">
-            <Label
-              value="Test Attempts"
-              offset={-20}
-              position="insideBottom"
-              fill="#bbb"
-            />
-          </XAxis>
-          <YAxis
-            domain={[1, 10]}
-            ticks={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
-            stroke="#fff"
-          >
-            <Label
-              value="Score"
-              angle={-90}
-              position="insideLeft"
-              fill="#bbb"
-            />
-          </YAxis>
-
-          <Tooltip content={<CustomTooltip />} />
-
-          <Line
-            type="monotone"
-            dataKey="score"
-            stroke="url(#scoreGradient)"
-            strokeWidth={3}
-            dot={{
-              stroke: "#edb437",
-              strokeWidth: 1,
-              r: 5,
-              fill: "#fff",
-            }}
-            activeDot={{
-              stroke: "#fff",
-              strokeWidth: 3,
-              r: 7,
-              fill: "#edb437",
-            }}
-          />
+    <div role="img" aria-label={`Scores by exam: ${data.map((d) => d.score).join(", ")} out of 10`}>
+      <ResponsiveContainer width="100%" height={220}>
+        <LineChart data={data} margin={{ top: 12, right: 16, left: -18, bottom: 4 }}>
+          <CartesianGrid stroke="var(--line-soft)" vertical={false} />
+          <XAxis dataKey="attempt" tickFormatter={(n) => `Exam ${n}`} stroke="var(--muted)" tick={{ fontSize: 13 }} tickLine={false} axisLine={false} minTickGap={24} padding={{ left: 16, right: 16 }} />
+          <YAxis domain={[0, 10]} ticks={[0, 5, 10]} stroke="var(--muted)" tick={{ fontSize: 13 }} tickLine={false} axisLine={false} />
+          <Tooltip content={<Tip />} cursor={{ stroke: "var(--input-line)" }} />
+          <Line type="monotone" dataKey="score" stroke="var(--gold)" strokeWidth={2}
+            dot={{ r: 4, fill: "var(--gold)", stroke: "var(--surface-3)", strokeWidth: 2 }}
+            activeDot={{ r: 6, fill: "var(--gold)", stroke: "var(--surface-3)", strokeWidth: 2 }} />
         </LineChart>
       </ResponsiveContainer>
     </div>
   );
-};
-
-export default GraphAnalysis;
+}

@@ -1,375 +1,151 @@
-// Todo.jsx
-import React, { useEffect, useState, useCallback } from "react";
-import { createClient } from "@supabase/supabase-js";
-import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
+import { useCallback, useState } from "react";
+import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import Sidebar from "../components/Sidebar";
-import History from "../components/History";
-import { EqualApproximately } from "lucide-react";
-import useSession from "../utils/useSession";
-import { Modal, Button } from "react-bootstrap";
-import "bootstrap/dist/css/bootstrap.min.css";
-import { Plus } from "lucide-react";
-import { Trash } from "lucide-react";
-import { Save } from "lucide-react";
+import { CalendarClock, Check, Plus } from "lucide-react";
+import Loaded from "../components/Loaded";
+import TaskModal from "../components/TaskModal";
+import { LANES } from "../lib/tasks";
+import { read } from "../lib/data";
+import { formatTime } from "../lib/study";
+import { supabase } from "../lib/supabase";
+import { useLoad } from "../lib/useLoad";
+import { useAuth } from "../context/AuthContext";
+import { useFeedback } from "../context/FeedbackContext";
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_KEY
-);
+const blank = () => ({ title: "", description: "", due_date: new Date() });
 
-const lanes = [
-  { id: "todo", title: "To Do" },
-  { id: "on_hold", title: "On Hold" },
-  { id: "completed", title: "Completed" },
-];
+const group = (tasks) => Object.fromEntries(LANES.map(({ id }) => [id, tasks.filter((t) => t.status === id)]));
 
-const Todo = () => {
-  const {
-    userId,
-    isLoggedIn,
-    isSidebarOpen,
-    isHistoryOpen,
-    toggleSidebar,
-    toggleHistory,
-  } = useSession();
-
-  // user fetch
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
-        setUser(data.user);
-      }
-    };
-    fetchUser();
-  }, []);
-
-  const [tasks, setTasks] = useState({
-    todo: [],
-    on_hold: [],
-    completed: [],
-  });
-
-  const [newTask, setNewTask] = useState({
-    title: "",
-    description: "",
-    due_date: new Date(),
-  });
-
-  const [selectedTask, setSelectedTask] = useState(null);
-  const [showModal, setShowModal] = useState(false);
-
-  const fetchTasks = useCallback(async () => {
-    if (!userId) return;
-
-    const { data: fetchedTasks, error } = await supabase
-      .from("todos")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: true });
-
-    if (error) {
-      console.error("Error fetching tasks:", error);
-      return;
-    }
-
-    const grouped = {
-      todo: [],
-      on_hold: [],
-      completed: [],
-    };
-
-    fetchedTasks.forEach((task) => {
-      if (!grouped[task.status]) grouped[task.status] = [];
-      grouped[task.status].push(task);
-    });
-
-    setTasks(grouped);
-  }, [userId]);
-
-  useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
-
-  const onDragEnd = async (result) => {
-    if (!result.destination) return;
-
-    const { source, destination, draggableId } = result;
-
-    if (
-      source.droppableId === destination.droppableId &&
-      source.index === destination.index
-    ) {
-      return;
-    }
-
-    const movedTask = tasks[source.droppableId].find(
-      (task) => task.id.toString() === draggableId
-    );
-    if (!movedTask) return;
-
-    const newSourceTasks = Array.from(tasks[source.droppableId]);
-    newSourceTasks.splice(source.index, 1);
-
-    const newDestTasks = Array.from(tasks[destination.droppableId]);
-    newDestTasks.splice(destination.index, 0, {
-      ...movedTask,
-      status: destination.droppableId,
-    });
-
-    const { error } = await supabase
-      .from("todos")
-      .update({ status: destination.droppableId })
-      .eq("id", movedTask.id);
-
-    if (error) {
-      console.error("Error updating task status:", error);
-      return;
-    }
-
-    setTasks((prev) => ({
-      ...prev,
-      [source.droppableId]: newSourceTasks,
-      [destination.droppableId]: newDestTasks,
-    }));
-  };
-
-  const addTask = async () => {
-    if (!newTask.title.trim()) return;
-
-    const { error } = await supabase.from("todos").insert({
-      user_id: userId,
-      title: newTask.title.trim(),
-      description: newTask.description.trim(),
-      due_date: newTask.due_date.toISOString(),
-      status: "todo",
-    });
-
-    if (error) {
-      console.error("Error adding task:", error);
-      return;
-    }
-
-    setNewTask({ title: "", description: "", due_date: new Date() });
-    fetchTasks();
-  };
-
-  const openModal = (task) => {
-    setSelectedTask({ ...task, due_date: new Date(task.due_date) });
-    setShowModal(true);
-  };
-
-  const handleUpdateTask = async () => {
-    const { error } = await supabase
-      .from("todos")
-      .update({
-        description: selectedTask.description,
-        due_date: selectedTask.due_date.toISOString(),
-      })
-      .eq("id", selectedTask.id);
-
-    if (error) console.error("Error updating task:", error);
-    else {
-      setShowModal(false);
-      fetchTasks();
-    }
-  };
-
-  const handleDeleteTask = async () => {
-    const { error } = await supabase
-      .from("todos")
-      .delete()
-      .eq("id", selectedTask.id);
-    if (error) console.error("Error deleting task:", error);
-    else {
-      setShowModal(false);
-      fetchTasks();
-    }
-  };
-
+function Card({ task, dragging, onOpen, onDone }) {
+  const done = task.status === "completed";
+  const due = new Date(task.due_date);
+  const late = !done && due < new Date().setHours(0, 0, 0, 0);
+  const today = !done && due.toDateString() === new Date().toDateString();
   return (
-    <div className="chat chat-wrapper d-flex min-vh-100">
-      <div className={`sidebar-area ${isSidebarOpen ? "open" : "collapsed"}`}>
-        <Sidebar
-          isOpen={isSidebarOpen}
-          toggleSidebar={toggleSidebar}
-          toggleHistory={toggleHistory}
-          isHistoryOpen={isHistoryOpen}
-          isLoggedIn={isLoggedIn}
-        />
-        <History
-          isLoggedIn={isLoggedIn}
-          userId={userId}
-          isHistoryOpen={isHistoryOpen}
-          onClose={toggleHistory}
-        />
+    <div className={`task ${done ? "done" : ""} ${dragging ? "dragging" : ""}`}>
+      <button type="button" className="task-open" onClick={onOpen}>
+        <strong className="break">{task.title}</strong>
+        {task.description && <span className="clamp small muted">{task.description}</span>}
+      </button>
+      <div className="row-flex between">
+        <span className={`small row-flex ${late ? "bad" : today ? "accent" : "muted"}`}><CalendarClock size={14} />{late ? "Overdue: " : today ? "Today: " : ""}{formatTime(task.due_date)}</span>
+        {!done && <button type="button" className="tick" aria-label={`Mark ${task.title} as completed`} title="Mark as completed" onClick={onDone}><Check size={15} /></button>}
       </div>
-
-      <div className="chat-content todo-content flex-grow-1 p-4 text-white">
-        <div className="container">
-          <div className="row justify-content-center align-items-center mt-4">
-            <div className="col-xl-12">
-              <div className="chat-header text-center mb-4">
-                <h2 className="grad_text">
-                  Hello
-                  {user?.user_metadata?.full_name
-                    ? `, ${user.user_metadata.full_name}`
-                    : ""}
-                  ! Manage Your Task
-                </h2>
-              </div>
-            </div>
-            <div className="col-xl-12">
-              <div className="mb-4 d-flex gap-3 flex-wrap align-items-center justify-content-center task_box">
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Task Title"
-                  style={{ maxWidth: "250px" }}
-                  value={newTask.title}
-                  onChange={(e) =>
-                    setNewTask((prev) => ({ ...prev, title: e.target.value }))
-                  }
-                />
-                <input
-                  type="text"
-                  className="form-control"
-                  placeholder="Description"
-                  style={{ maxWidth: "300px" }}
-                  value={newTask.description}
-                  onChange={(e) =>
-                    setNewTask((prev) => ({
-                      ...prev,
-                      description: e.target.value,
-                    }))
-                  }
-                />
-                <DatePicker
-                  selected={newTask.due_date}
-                  onChange={(date) =>
-                    setNewTask((prev) => ({ ...prev, due_date: date }))
-                  }
-                  className="form-control"
-                  showTimeSelect
-                  dateFormat="Pp"
-                />
-                <button className="btn btn-cs" onClick={addTask}>
-                  <Plus /> Add Task
-                </button>
-              </div>
-
-              <DragDropContext onDragEnd={onDragEnd}>
-                <div className="d-flex gap-3 flex-grow-1 justify-content-center draggercard">
-                  {lanes.map((lane) => (
-                    <Droppable droppableId={lane.id} key={lane.id}>
-                      {(provided) => (
-                        <div
-                          className="todocard p-3"
-                          style={{ width: "320px", minHeight: "500px" }}
-                          ref={provided.innerRef}
-                          {...provided.droppableProps}
-                        >
-                          <h5 className="text-white mb-3">{lane.title}</h5>
-                          {tasks[lane.id].map((task, index) => (
-                            <Draggable
-                              key={task.id}
-                              draggableId={task.id.toString()}
-                              index={index}
-                            >
-                              {(provided) => (
-                                <div
-                                  className="card mb-2"
-                                  ref={provided.innerRef}
-                                  {...provided.draggableProps}
-                                  {...provided.dragHandleProps}
-                                  onClick={() => openModal(task)}
-                                >
-                                  <div className="card-body p-2">
-                                    <h6 className="card-title">{task.title}</h6>
-                                    <hr/>
-                                    <p className="card-text mb-1">
-                                      {task.description.length > 150
-                                        ? `${task.description.slice(0, 150)}...`
-                                        : task.description}
-                                    </p>
-                                    <small className="text-muted">
-                                      Due:{" "}
-                                      {task.due_date
-                                        ? new Date(
-                                            task.due_date
-                                          ).toLocaleString()
-                                        : "N/A"}
-                                    </small>
-                                  </div>
-                                </div>
-                              )}
-                            </Draggable>
-                          ))}
-                          {provided.placeholder}
-                        </div>
-                      )}
-                    </Droppable>
-                  ))}
-                </div>
-              </DragDropContext>
-            </div>
-          </div>
-        </div>
-
-        <span className="navbar-toggler-menu">
-          <EqualApproximately
-            className="d-md-none position-fixed top-0 start-0 m-3"
-            onClick={toggleSidebar}
-            style={{ zIndex: 99 }}
-          />
-        </span>
-      </div>
-
-      {/* Task Edit Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered dialogClassName="modal-dialog modal-dialog-scrollable">
-        <Modal.Header closeButton>
-          <Modal.Title>{selectedTask?.title}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <textarea
-            className="form-control mb-3"
-            rows={10}
-            value={selectedTask?.description || ""}
-            onChange={(e) =>
-              setSelectedTask((prev) => ({
-                ...prev,
-                description: e.target.value,
-              }))
-            }
-          />
-          <label>
-            <strong>Update Due Date & Time:</strong>
-          </label>
-          <DatePicker
-            selected={selectedTask?.due_date}
-            onChange={(date) =>
-              setSelectedTask((prev) => ({ ...prev, due_date: date }))
-            }
-            className="form-control"
-            showTimeSelect
-            dateFormat="Pp"
-          />
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="danger" onClick={handleDeleteTask}>
-            <Trash />
-          </Button>
-          <Button variant="success" onClick={handleUpdateTask}>
-            <Save />
-          </Button>
-        </Modal.Footer>
-      </Modal>
     </div>
   );
-};
+}
 
-export default Todo;
+export default function Todo() {
+  const { userId } = useAuth();
+  const { notify } = useFeedback();
+  const [draft, setDraft] = useState(blank);
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState(null);
+
+  const load = useCallback(async () =>
+    group(await read(supabase.from("todos").select("*").eq("user_id", userId).order("created_at"))), [userId]);
+  const state = useLoad(load);
+  const { data: tasks, setData: setTasks, reload } = state;
+
+  /** Move a card at once, and put it back if the save fails. */
+  const move = async (from, fromIndex, to, toIndex) => {
+    if (from === to && fromIndex === toIndex) return;
+    const before = tasks;
+    const task = before[from][fromIndex];
+    const next = { ...before, [from]: before[from].filter((_, i) => i !== fromIndex) };
+    const target = [...next[to]];
+    target.splice(toIndex, 0, { ...task, status: to });
+    setTasks({ ...next, [to]: target });
+    if (from === to) return;
+    try {
+      await read(supabase.from("todos").update({ status: to }).eq("id", task.id));
+    } catch (error) {
+      setTasks(before);
+      notify(error.message, "danger");
+    }
+  };
+
+  const run = async (query) => {
+    setSaving(true);
+    try {
+      await read(query);
+      await reload();
+      return true;
+    } catch (error) {
+      notify(error.message, "danger");
+      return false;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const add = async (event) => {
+    event.preventDefault();
+    if (!draft.title.trim() || !draft.due_date) return;
+    const saved = await run(supabase.from("todos").insert({
+      user_id: userId, title: draft.title.trim(), description: draft.description.trim(), due_date: draft.due_date.toISOString(), status: "todo",
+    }));
+    if (saved) setDraft(blank());
+  };
+
+  const total = tasks ? Object.values(tasks).flat().length : 0;
+
+  return (
+    <div className="page">
+      <header className="page-head">
+        <div>
+          <h1>To-do Board</h1>
+          <p>{total ? `${tasks.completed.length} of ${total} done. Drag cards between lists, or tap one to edit it.` : "Plan your study tasks and deadlines."}</p>
+        </div>
+      </header>
+
+      <form className="panel task-form" onSubmit={add}>
+        <label className="field"><span>Task</span>
+          <input type="text" className="form-control" placeholder="Review chapter 4" maxLength={200} value={draft.title}
+            onChange={(e) => setDraft((d) => ({ ...d, title: e.target.value }))} /></label>
+        <label className="field"><span>Details</span>
+          <input type="text" className="form-control" placeholder="Optional" value={draft.description}
+            onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} /></label>
+        <label className="field" htmlFor="new-due"><span>Due</span>
+          <DatePicker id="new-due" selected={draft.due_date} onChange={(date) => setDraft((d) => ({ ...d, due_date: date }))}
+            className="form-control" showTimeSelect dateFormat="Pp" autoComplete="off" /></label>
+        <button className="btn btn-cs" disabled={saving || !draft.title.trim() || !draft.due_date}><Plus size={18} /> Add task</button>
+      </form>
+
+      <Loaded state={state} label="Loading tasks">
+        {() => (
+          <DragDropContext onDragEnd={({ source, destination }) =>
+            destination && move(source.droppableId, source.index, destination.droppableId, destination.index)}>
+            <div className="lanes">
+              {LANES.map((lane) => (
+                <Droppable droppableId={lane.id} key={lane.id}>
+                  {(drop, dropState) => (
+                    <section className={`lane ${lane.id} ${dropState.isDraggingOver ? "over" : ""}`} ref={drop.innerRef} {...drop.droppableProps} aria-label={lane.title}>
+                      <h2><i />{lane.title}<span className="chip num push">{tasks[lane.id].length}</span></h2>
+                      {tasks[lane.id].length === 0 && !dropState.isDraggingOver && <p className="small muted lane-hint">{lane.hint}</p>}
+                      {tasks[lane.id].map((task, index) => (
+                        <Draggable key={task.id} draggableId={String(task.id)} index={index} disableInteractiveElementBlocking>
+                          {(drag, dragState) => (
+                            <div ref={drag.innerRef} {...drag.draggableProps} {...drag.dragHandleProps} role="group" className="task-slot">
+                              <Card task={task} dragging={dragState.isDragging}
+                                onOpen={() => setSelected(task)}
+                                onDone={() => move(lane.id, index, "completed", 0)} />
+                            </div>
+                          )}
+                        </Draggable>
+                      ))}
+                      {drop.placeholder}
+                    </section>
+                  )}
+                </Droppable>
+              ))}
+            </div>
+          </DragDropContext>
+        )}
+      </Loaded>
+
+      <TaskModal task={selected} onClose={() => setSelected(null)} onChanged={reload} />
+    </div>
+  );
+}
