@@ -24,7 +24,7 @@ def as_uuid(value, what: str = "ID") -> str:
         raise ApiError(f"Invalid {what}.") from error
 
 
-def read_pdf_upload() -> tuple:
+def read_pdf_upload(limit: int | None = None) -> tuple:
     """Return (display name, bytes) for the uploaded PDF. Nothing touches the disk."""
     file = request.files.get("file")
     if not file or not file.filename:
@@ -32,10 +32,10 @@ def read_pdf_upload() -> tuple:
     name = file.filename.replace("\\", "/").rsplit("/", 1)[-1].strip()[:200]
     if not name.lower().endswith(".pdf"):
         raise ApiError("Only PDF files are supported.")
-    limit = services().settings.max_upload_bytes
+    limit = limit or services().settings.max_upload_bytes
     data = file.read(limit + 1)
     if len(data) > limit:
-        raise ApiError("That file is too large. The limit is 5 MB.", 413)
+        raise ApiError(f"That file is too large. The limit is {limit // (1024 * 1024)} MB.", 413)
     if not data.startswith(b"%PDF"):
         raise ApiError("That file does not look like a PDF.")
     return name, data

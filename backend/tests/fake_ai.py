@@ -35,6 +35,32 @@ def embed(text: str) -> list:
     return vector
 
 
+def research(system: str, prompt: str) -> dict:
+    cite = "[P1 p.1] [P9 p.3] [P1 p.999]"
+    if '"overview"' in system:
+        return {"overview": f"Both study the area {cite}."}
+    if '"cells"' in system:
+        return {"cells": [{"paper": n, "text": f"Cell for paper {n} [P{n} p.1]"} for n in (1, 2, 3)]}
+    if '"similarities"' in system:
+        return {key: f"{key} text {cite}" for key in
+                ("similarities", "differences", "common_findings", "conflicting_findings",
+                 "methodological_differences", "numerical_results", "overall")}
+    if '"gaps"' in system:
+        return {"summary": f"Two gaps {cite}", "gaps": [
+            {"title": "Grounded gap", "evidence_type": "supported", "explanation": "Why.",
+             "evidence": f"Limit {cite}", "strength": "strong", "difficulty": "Intermediate"},
+            {"title": "Unfounded gap", "evidence_type": "supported", "explanation": "Why.",
+             "evidence": "No citation at all [P7 p.2]", "strength": "Strong"}]}
+    if '"topics"' in system:
+        return {"topics": [{"title": f"Topic {n}", "problem": "P", "objectives": ["a", "b"],
+                            "supporting": cite, "difficulty": "Beginner", "duration": "3 months"}
+                           for n in (1, 2, 3)]}
+    if '"sections"' in system:
+        keys = re.findall(r'"(\w+)": ""', system)
+        return {"sections": {key: f"Plan for {key} {cite}" for key in keys}, "workflow": ["Collect", "Train", "Test"]}
+    return {"markdown": "A rewritten section [P1 p.1]."}
+
+
 def answer(body: dict) -> str:
     system = body["messages"][0]["content"]
     prompt = body["messages"][-1]["content"]
@@ -63,6 +89,18 @@ def answer(body: dict) -> str:
                                 (3, f"Detail {n}.2.1"), (3, f"Detail {n}.2.2")):
                 nodes.append({"level": level, "title": name, "note": f"Learn about {name}.", "minutes": 20})
         return json.dumps({"title": "Sample study plan", "nodes": nodes})
+    if "extract research notes" in system:
+        page = int(re.search(r"\[Page (\d+)\]", prompt).group(1))
+        words = " ".join(prompt.split("\n")[1].split()[:6])
+        found = {key: [{"text": f"{key.replace('_', ' ').title()} of {words}", "page": page}] for key in
+                 ("abstract_summary", "research_problem", "objectives", "methodology", "dataset", "algorithms",
+                  "evaluation_metrics", "results", "key_findings", "strengths", "limitations", "research_gap",
+                  "future_work", "conclusion")}
+        # A page the model was never shown: the backend must drop it.
+        found["results"].append({"text": "Made up result", "page": 999})
+        return json.dumps({"title": words.title(), "authors": ["A. Author", "B. Writer"], "year": "2024", **found})
+    if "careful research assistant" in system:
+        return json.dumps(research(system, prompt))
     if "revision flashcards" in system:
         return json.dumps({"flashcards": [{"core_concept": "Sample concept", "key_theory": "Sample theory",
                                            "common_mistake": "Sample mistake"}]})
