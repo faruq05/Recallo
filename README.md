@@ -1,0 +1,100 @@
+# Recallo
+
+An AI study companion. Upload a PDF, get topics with summaries, take timed exams, review your
+mistakes with flashcards, and come back when spaced repetition says it is time. You can also chat
+with an AI tutor or ask questions about your own documents.
+
+## How it is built
+
+| Part | Technology |
+| --- | --- |
+| Website (`frontend/`) | React, Vite, Bootstrap |
+| API (`backend/`) | Python, Flask |
+| Database, sign-in, vector search (`supabase/`) | Supabase (PostgreSQL with pgvector) |
+| AI text | Groq |
+| Embeddings | Google Gemini |
+
+The browser reads its own topics and to-dos straight from Supabase, protected by row level
+security. Everything that affects scores, exams or review dates goes through the API, which checks
+the login token on every request.
+
+## Run it on Windows
+
+You need [Python 3.12](https://www.python.org/downloads/), [Node.js 22](https://nodejs.org/), a free
+[Supabase](https://supabase.com) project, a [Groq key](https://console.groq.com/keys) and a
+[Gemini key](https://aistudio.google.com/apikey).
+
+### 1. Database
+
+In your Supabase project open **SQL Editor**, paste the whole of
+`supabase/migrations/20261224000000_initial_schema.sql` and press **Run**. Do this once, on a new
+project.
+
+### 2. API (first PowerShell window)
+
+```powershell
+cd backend
+py -3.12 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env
+notepad .env          # fill in the four required values
+.venv\Scripts\python app.py
+```
+
+`SUPABASE_URL` and the `service_role` key are under **Project Settings > API**. Keep the service
+role key private: it bypasses all access rules.
+
+### 3. Website (second PowerShell window)
+
+```powershell
+cd frontend
+npm ci
+copy .env.example .env
+notepad .env          # Supabase URL and the public "anon" key
+npm run dev
+```
+
+Open <http://localhost:5173>.
+
+## Tests
+
+The tests use a real local database, so they need [Docker Desktop](https://www.docker.com/) and the
+[Supabase CLI](https://supabase.com/docs/guides/local-development). AI calls go to a built-in fake,
+so no keys or quota are used.
+
+```powershell
+supabase start
+supabase status        # copy the API URL, anon key and service_role key
+$env:TEST_SUPABASE_URL="http://127.0.0.1:54321"
+$env:TEST_SUPABASE_ANON_KEY="<anon key>"
+$env:TEST_SUPABASE_SERVICE_KEY="<service_role key>"
+cd backend
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest tests
+```
+
+For the website run `npm run lint` and `npm run build` in `frontend/`. GitHub runs all of this on
+every pull request.
+
+## Deploy for free
+
+`render.yaml` describes both services. In the [Render dashboard](https://dashboard.render.com)
+choose **New > Blueprint**, pick this repository and fill in the values it asks for. Then:
+
+1. In Supabase, **Authentication > URL Configuration**, set the Site URL to your website address and
+   add `<website address>/signin` to the redirect URLs.
+2. For Google or GitHub sign-in, enable the provider in Supabase.
+3. For emails, add a [Brevo](https://www.brevo.com) API key and verified sender to the API service.
+4. For daily reminders, add the repository variable `RECALLO_API_URL` and the secret
+   `RECALLO_CRON_SECRET` (the `CRON_SECRET` value from Render) on GitHub.
+
+### Free plan limits to know about
+
+- Render's free API sleeps after 15 idle minutes, so the first request can take about a minute.
+- A free Supabase project pauses after a week without activity.
+- Groq and Gemini have daily limits shared by all users. Recallo also limits each user per day.
+
+## Security
+
+Never commit `.env` files. Keys that were ever committed to this repository are still in its Git
+history and must be revoked, not only deleted.

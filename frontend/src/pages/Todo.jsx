@@ -187,6 +187,8 @@ const Todo = () => {
                   type="text"
                   className="form-control"
                   placeholder="Task Title"
+                  aria-label="Task title"
+                  maxLength={200}
                   style={{ maxWidth: "250px" }}
                   value={newTask.title}
                   onChange={(e) =>
@@ -197,6 +199,7 @@ const Todo = () => {
                   type="text"
                   className="form-control"
                   placeholder="Description"
+                  aria-label="Task description"
                   style={{ maxWidth: "300px" }}
                   value={newTask.description}
                   onChange={(e) =>
@@ -309,10 +312,10 @@ const Todo = () => {
           />
         </Modal.Body>
         <Modal.Footer>
-          <Button variant="danger" onClick={handleDeleteTask}>
+          <Button variant="danger" onClick={handleDeleteTask} aria-label="Delete task">
             <Trash />
           </Button>
-          <Button variant="success" onClick={handleUpdateTask}>
+          <Button variant="success" onClick={handleUpdateTask} aria-label="Save task">
             <Save />
           </Button>
         </Modal.Footer>

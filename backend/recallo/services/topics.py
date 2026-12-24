@@ -7,7 +7,9 @@ from .pdf import extract_text, split_text
 MAX_TOPICS = 12
 PIECE_CHARS = 1500
 MAX_TOPIC_CHARS = 8000
-SIMILARITY = 0.78
+# Measured with gemini-embedding-001: neighbouring pieces on one subject score about 0.87 and up,
+# while different subjects score below 0.8.
+SIMILARITY = 0.85
 
 
 def group_pieces(pieces: list, vectors: list) -> list:
