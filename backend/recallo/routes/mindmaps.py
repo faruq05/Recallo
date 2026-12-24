@@ -20,5 +20,5 @@ def create_mind_map():
         raise ApiError("Say what you want to study, or choose a PDF.")
     if len(prompt) > mindmaps.MAX_PROMPT:
         raise ApiError(f"Please keep the request under {mindmaps.MAX_PROMPT} characters.")
-    use_ai(g.user)
+    use_ai(g.user, feature="mindmaps")
     return jsonify(mindmaps.create_mind_map(services(), g.user.id, prompt, file_id)), 201

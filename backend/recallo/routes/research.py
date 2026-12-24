@@ -102,7 +102,7 @@ def run_step(report_id):
     app = services()
     report = reports.pending(app, g.user.id, str(report_id))
     if reports.next_step_needs_ai(report):
-        use_ai(g.user)
+        use_ai(g.user, feature="research")
     return jsonify(reports.step(app, g.user.id, report))
 
 
@@ -117,7 +117,7 @@ def edit_report(report_id):
 @login_required
 def add_column(report_id):
     name = str(json_body().get("name") or "")
-    use_ai(g.user)
+    use_ai(g.user, feature="research")
     return jsonify(reports.add_column(services(), g.user.id, str(report_id), name))
 
 
@@ -125,7 +125,7 @@ def add_column(report_id):
 @login_required
 def regenerate_section(report_id, key):
     instruction = str(json_body().get("instruction") or "")
-    use_ai(g.user)
+    use_ai(g.user, feature="research")
     return jsonify(reports.regenerate_section(services(), g.user.id, str(report_id), key, instruction))
 
 

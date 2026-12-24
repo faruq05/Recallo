@@ -41,10 +41,26 @@ def _verify(token: str) -> User:
 
 
 def current_user() -> User | None:
-    header = request.headers.get("Authorization", "")
-    if not header.startswith("Bearer "):
+    user = signed_in()
+    if not user:
         return None
-    return _verify(header[7:])
+    # The AI usage log and the limits read these.
+    g.account = services().accounts.active(user.id)
+    g.user = user
+    return user
+
+
+def signed_in() -> User | None:
+    """Who the login token belongs to, without the checks that are only about students."""
+    header = request.headers.get("Authorization", "")
+    return _verify(header[7:]) if header.startswith("Bearer ") else None
+
+
+def forget_logins(user_id: str) -> None:
+    """Stop trusting tokens checked in the last minute, after a suspension or a password reset."""
+    for key, (user, _) in list(_cache.items()):
+        if user.id == user_id:
+            _cache.pop(key, None)
 
 
 def login_required(view):
@@ -53,7 +69,6 @@ def login_required(view):
         user = current_user()
         if not user:
             raise ApiError("Please sign in to continue.", 401)
-        g.user = user
         return view(*args, **kwargs)
 
     return wrapper

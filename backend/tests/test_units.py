@@ -87,6 +87,8 @@ def test_missing_settings_are_named():
 
 def test_unreadable_ai_json_is_asked_for_again(monkeypatch):
     from recallo.services import ai
+    from recallo.services.catalog import CatalogStore
+    from recallo.services.usage import Meter
 
     class Reply:
         headers: dict = {}
@@ -101,7 +103,7 @@ def test_unreadable_ai_json_is_asked_for_again(monkeypatch):
     good = Reply(200, {"choices": [{"message": {"content": '{"a": 1}'}}]})
     replies = [bad, good]
     monkeypatch.setattr(ai.requests, "post", lambda *args, **kwargs: replies.pop(0))
-    model = ai.ChatModel(Settings("http://db", "k", "k", "k"))
+    model = ai.ChatModel(CatalogStore(Settings("http://db", "k", "k", "k")), Meter())
     assert model.ask_json("system", "prompt") == {"a": 1}
     replies[:] = [bad] * 3
     with pytest.raises(ApiError) as error:

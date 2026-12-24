@@ -72,7 +72,7 @@ def analyse(app, sections: list) -> list:
     limit = max(len(sections), min(MAX_CONCEPTS, PER_SECTION * len(sections)))
     listing = "\n\n".join(f"### Section {i + 1}: {s['title']}\n{excerpt(s['merged_content'], budget)}"
                           for i, s in enumerate(sections))
-    reply = app.llm.ask_json(f"{PROMPT} At most {limit} concepts in total.", listing)
+    reply = app.llm.ask_json(f"{PROMPT} At most {limit} concepts in total.", listing, feature="materials")
     found: list = [[] for _ in sections]
     seen: set = set()
     items = reply.get("concepts") if isinstance(reply.get("concepts"), list) else []
@@ -226,7 +226,7 @@ def study_materials(app, user, topic_id: str) -> dict:
     row = next(r for r in rows if r["topic_id"] == topic_id)
 
     if not _fresh(row):
-        use_ai(user)
+        use_ai(user, feature="materials")
         stale = [r for r in rows if not _fresh(r)]
         try:
             plans = analyse(app, stale)
@@ -240,7 +240,7 @@ def study_materials(app, user, topic_id: str) -> dict:
     concepts = row["study_materials"]["concepts"]
     missing = [c for c in concepts if c["videos"] is None]
     if app.settings.youtube_api_key and missing:
-        use_ai(user)
+        use_ai(user, feature="materials")
         used = set()
         for other in rows:
             for concept in (other["study_materials"] or {}).get("concepts", []):

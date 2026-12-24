@@ -82,7 +82,7 @@ def find_page(sentence: str, chunk: list):
 def extract(app, chunk: list) -> dict:
     """One AI request for one chunk. Findings that cite a page outside the chunk lose the citation."""
     text = "\n\n".join(f"[Page {number}]\n{part}" for number, part in chunk)
-    reply = app.llm.ask_json(SYSTEM, text, max_tokens=3000)
+    reply = app.llm.ask_json(SYSTEM, text, max_tokens=3000, feature="research")
     allowed = {number for number, _ in chunk}
     notes = {"pages": sorted(allowed)}
     for key in ("title", "authors"):

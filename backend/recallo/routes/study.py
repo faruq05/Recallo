@@ -14,7 +14,7 @@ bp = Blueprint("study", __name__, url_prefix="/api")
 @login_required
 def create_topics():
     name, data = read_pdf_upload()
-    use_ai(g.user, cost=2)
+    use_ai(g.user, feature="topics", cost=2)
     count = topics.create_topics(services(), g.user.id, name, data)
     return jsonify({"message": f"Created {count} topic{'s' if count != 1 else ''} from {name}.",
                     "count": count}), 201
@@ -46,7 +46,7 @@ def start_exam():
     app = services()
     if not exams.open_exam(app, g.user.id, topic_id):
         exams.owned_topic(app, g.user.id, topic_id)
-        use_ai(g.user)
+        use_ai(g.user, feature="exams")
     return jsonify(exams.start_exam(app, g.user.id, topic_id))
 
 
@@ -78,6 +78,6 @@ def flashcards(attempt_id):
     history.owned_attempt(app, g.user.id, str(attempt_id))
     cards = history.saved_flashcards(app, g.user.id, str(attempt_id))
     if not cards:
-        use_ai(g.user)
+        use_ai(g.user, feature="flashcards")
         cards = history.make_flashcards(app, g.user.id, str(attempt_id))
     return jsonify({"flashcards": cards})

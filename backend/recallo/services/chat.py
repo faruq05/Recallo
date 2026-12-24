@@ -48,7 +48,7 @@ def _title_for(app, message: str) -> str:
     try:
         title = app.llm.ask(
             "Write a title of 3 to 6 words for a chat that starts with this message. Reply with the "
-            f"title only, without quotes.\n\n{message[:1000]}", max_tokens=300, task="quick")
+            f"title only, without quotes.\n\n{message[:1000]}", max_tokens=300, feature="helpers")
         return title.strip().strip('"').splitlines()[0][:80]
     except ApiError:
         return message.strip().splitlines()[0][:60]

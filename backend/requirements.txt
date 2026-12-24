@@ -1,5 +1,6 @@
-Flask==3.1.1
+cryptography>=45,<52
 flask-cors==6.0.1
+Flask==3.1.1
 gunicorn==23.0.0
 pypdf>=6.1,<7
 python-dotenv==1.1.1

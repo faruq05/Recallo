@@ -33,7 +33,8 @@ def settings(ai_url):
         pytest.skip("Set TEST_SUPABASE_URL, TEST_SUPABASE_ANON_KEY and TEST_SUPABASE_SERVICE_KEY")
     return Settings(
         supabase_url=SUPABASE_URL, supabase_service_key=SERVICE_KEY, groq_api_key="test",
-        gemini_api_key="test", groq_base_url=ai_url, gemini_base_url=ai_url, cron_secret="cron-test",
+        gemini_api_key="test", groq_base_url=ai_url, gemini_base_url=ai_url, cron_secret="cron-test", admin_setup_code="setup-code-for-tests",
+        admin_encryption_key="test-only", allow_local_ai_urls=True, openrouter_base_url=ai_url,
         daily_limit_user=1000, daily_limit_anonymous=1000, daily_limit_total=100_000)
 
 

@@ -103,7 +103,7 @@ def analysis(app, container, sources, papers, options) -> dict:
     if len(sources) > 1:
         reply = app.llm.ask_json(
             RULES + '{"overview": "3 to 6 sentences on what these papers study together and how they relate"}',
-            f"{project(container, options)}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers)}", max_tokens=1500)
+            f"{project(container, options)}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers)}", max_tokens=1500, feature="research")
         sections.append(section("overview", "Overview", tidy(_text(reply.get("overview")), pages)))
     for source in sources:
         n, found = source["n"], paper_notes.merged(papers[source["paper_id"]])
@@ -139,7 +139,7 @@ def fill_column(app, container, sources, papers, column: str) -> list:
     reply = app.llm.ask_json(
         RULES + '{"cells": [{"paper": 1, "text": "at most 30 words with a citation, or Not stated"}]}',
         f"{project(container, {})}\n\nFor each paper, fill the comparison column named: {column}\n\n"
-        f"PAPER NOTES\n{paper_notes.digest(sources, papers)}", max_tokens=1500)
+        f"PAPER NOTES\n{paper_notes.digest(sources, papers)}", max_tokens=1500, feature="research")
     pages = page_map(sources, papers)
     found = {str(item.get("paper")).lstrip("P"): _text(item.get("text")) for item in _items(reply.get("cells"))}
     return [tidy(found.get(str(s["n"]), ""), pages) or "Not stated" for s in sources]
@@ -160,7 +160,7 @@ def comparison(app, container, sources, papers, options) -> dict:
         RULES + "{" + ", ".join(f'"{key}": "markdown"' for key, _ in parts) + "} "
         "In numerical_results, compare numbers only when the metric, dataset and experimental conditions "
         "are meaningfully the same; otherwise explain why they cannot be compared.",
-        f"{project(container, options)}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers)}", max_tokens=3000)
+        f"{project(container, options)}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers)}", max_tokens=3000, feature="research")
     sections = [section("aspects", "Side by side", table=table)]
     sections += [section(key, title, tidy(_text(reply.get(key)), pages) or "None found in the notes.")
                  for key, title in parts]
@@ -177,7 +177,7 @@ def gaps(app, container, sources, papers, options) -> dict:
         'paper lacks something, check all of its notes. Write in plain words, not field names. A gap is "supported" only when the evidence field '
         "cites findings or limitations from the notes; an idea of your own is \"speculative\".",
         f"{project(container, options)}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers, 9000)}",
-        max_tokens=3800)
+        max_tokens=3800, feature="research")
     pages = page_map(sources, papers)
     sections = [section("summary", "Summary", tidy(_text(reply.get("summary")), pages)
                         + f"\n\nThese gaps come from the {len(sources)} selected paper(s) only. Search the "
@@ -220,7 +220,7 @@ def topics(app, container, sources, papers, options, known_gaps: list | None = N
         "respect the project's preferences, each field under 45 words. Datasets and tools are suggestions to "
         "verify, not facts from the papers, unless cited.",
         f"{project(container, options)}{extra}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers, 8500)}",
-        max_tokens=3800)
+        max_tokens=3800, feature="research")
     found = _items(reply.get("topics"))
     if not found:
         raise ApiError("The AI reply could not be read. Please try again.", 502)
@@ -244,7 +244,7 @@ def methodology(app, container, sources, papers, options, known_gaps: list | Non
         + '}, "workflow": ["short step name"]} This is a proposal, so say what should be done. Keep each section '
         "under 60 words. The workflow has 5 to 8 steps.",
         f"{project(container, options)}{extra}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers, 7500)}",
-        max_tokens=4000)
+        max_tokens=4000, feature="research")
     written = reply.get("sections") if isinstance(reply.get("sections"), dict) else {}
     if not written:
         raise ApiError("The AI reply could not be read. Please try again.", 502)
@@ -264,7 +264,7 @@ def rewrite_section(app, container, sources, papers, options, content: dict, key
         f"{project(container, options)}\n\nRewrite the methodology section \"{title}\" so it fits the rest."
         + (f"\nThe student asks: {instruction}" if instruction else "")
         + f"\n\nREST OF THE METHODOLOGY\n{outline[:3000]}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers, 6000)}",
-        max_tokens=1500)
+        max_tokens=1500, feature="research")
     text = tidy(_text(reply.get("markdown")), page_map(sources, papers))
     if not text:
         raise ApiError("The AI reply could not be read. Please try again.", 502)
