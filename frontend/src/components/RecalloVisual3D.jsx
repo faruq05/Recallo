@@ -4,7 +4,7 @@ import * as THREE from "three";
 const RecalloVisual3D = () => {
   const containerRef = useRef();
   const meshRef = useRef();
-  const uniformsRef = useRef({ u_time: { value: 0 } });
+  const uniformsRef = useRef({ u_time: { value: 0 }, u_base: { value: new THREE.Color("#ffffff") } });
 
   useEffect(() => {
     const container = containerRef.current;
@@ -27,6 +27,11 @@ const RecalloVisual3D = () => {
     container.appendChild(renderer.domElement);
 
     const uniforms = uniformsRef.current;
+    // White lines vanish on the light theme, so it uses a deeper gold there.
+    const readTheme = () => {
+      uniforms.u_base.value.set(document.documentElement.dataset.theme === "light" ? "#7a5200" : "#ffffff");
+      renderer.render(scene, camera);
+    };
 
     const material = new THREE.ShaderMaterial({
       wireframe: true,
@@ -85,9 +90,13 @@ const RecalloVisual3D = () => {
       renderer.render(scene, camera);
       if (!still) frame = requestAnimationFrame(animate);
     }
+    readTheme();
+    const themeWatch = new MutationObserver(readTheme);
+    themeWatch.observe(document.documentElement, { attributeFilter: ["data-theme"] });
     animate();
 
     return () => {
+      themeWatch.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("mousemove", onMouseMove);
       geometry.dispose();
@@ -119,14 +128,14 @@ const vertexShader = `
 const fragmentShader = `
   uniform float u_time;
 
-  const vec3 white = vec3(1.0, 1.0, 1.0);
+  uniform vec3 u_base;
   const vec3 yellow = vec3(0.929, 0.706, 0.216);
 
   void main() {
     // Less dense horizontal flickering lines
     float line = fract(gl_FragCoord.y / 10.0 + u_time * 30.0);
-    vec3 color = mix(white, yellow, step(0.5, line));
-    gl_FragColor = vec4(color, 0.5);
+    vec3 color = mix(u_base, yellow, step(0.5, line));
+    gl_FragColor = vec4(color, u_base.r < 0.9 ? 0.85 : 0.5);
   }
 `;
 

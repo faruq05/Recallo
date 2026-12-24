@@ -1,9 +1,26 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { Modal, Button, Toast, ToastContainer } from "react-bootstrap";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Modal } from "react-bootstrap";
+import { CircleCheck, TriangleAlert, X } from "lucide-react";
+import IconButton from "../components/IconButton";
 
 const FeedbackContext = createContext(null);
 let nextId = 1;
+
+function Note({ message, variant, onClose }) {
+  useEffect(() => {
+    const timer = setTimeout(onClose, variant === "danger" ? 8000 : 4000);
+    return () => clearTimeout(timer);
+  }, [variant, onClose]);
+  const Icon = variant === "success" ? CircleCheck : TriangleAlert;
+  return (
+    <div className={`toast-note ${variant}`} role={variant === "danger" ? "alert" : "status"}>
+      <Icon size={19} />
+      <p>{message}</p>
+      <IconButton label="Dismiss" onClick={onClose}><X size={16} /></IconButton>
+    </div>
+  );
+}
 
 /** In-page messages and confirmations, in place of browser pop-ups. */
 export function FeedbackProvider({ children }) {
@@ -11,7 +28,10 @@ export function FeedbackProvider({ children }) {
   const [question, setQuestion] = useState(null);
 
   const notify = useCallback((message, variant = "success") => {
-    setToasts((list) => [...list, { id: nextId++, message, variant }]);
+    const id = nextId++;
+    const close = () => setToasts((list) => list.filter((t) => t.id !== id));
+    // Three is as many as anyone reads at once.
+    setToasts((list) => [...list.slice(-2), { id, message, variant, close }]);
   }, []);
 
   const confirm = useCallback(
@@ -21,7 +41,7 @@ export function FeedbackProvider({ children }) {
   );
 
   const answer = (value) => {
-    question.resolve(value);
+    question?.resolve(value);
     setQuestion(null);
   };
 
@@ -30,28 +50,19 @@ export function FeedbackProvider({ children }) {
   return (
     <FeedbackContext.Provider value={value}>
       {children}
-      <ToastContainer position="top-center" className="p-3 position-fixed" style={{ zIndex: 2000 }}>
-        {toasts.map((t) => (
-          <Toast
-            key={t.id}
-            bg={t.variant}
-            autohide
-            delay={t.variant === "danger" ? 8000 : 4000}
-            onClose={() => setToasts((list) => list.filter((x) => x.id !== t.id))}
-          >
-            <Toast.Header closeLabel="Dismiss">
-              <strong className="me-auto">Recallo</strong>
-            </Toast.Header>
-            <Toast.Body className="text-white" role="status">{t.message}</Toast.Body>
-          </Toast>
-        ))}
-      </ToastContainer>
-      <Modal show={!!question} onHide={() => answer(false)} centered contentClassName="bg-dark text-white">
-        <Modal.Body>{question?.message}</Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => answer(false)}>Cancel</Button>
-          <Button variant="danger" onClick={() => answer(true)}>{question?.action}</Button>
-        </Modal.Footer>
+      <div className="toasts">
+        {toasts.map((t) => <Note key={t.id} {...t} onClose={t.close} />)}
+      </div>
+      <Modal show={!!question} onHide={() => answer(false)} centered size="sm" aria-label="Please confirm">
+        <Modal.Body>
+          <p className="break">{question?.message}</p>
+          <div className="row-flex mt-4" style={{ justifyContent: "flex-end" }}>
+            <button type="button" className="btn btn-ghost" onClick={() => answer(false)}>Cancel</button>
+            <button type="button" className={`btn ${question?.action === "Delete" ? "btn-danger" : "btn-cs"}`} onClick={() => answer(true)}>
+              {question?.action}
+            </button>
+          </div>
+        </Modal.Body>
       </Modal>
     </FeedbackContext.Provider>
   );

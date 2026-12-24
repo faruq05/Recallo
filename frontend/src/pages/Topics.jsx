@@ -1,116 +1,152 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FolderArchive, PackageSearch } from "lucide-react";
+import { FileText, FileUp, FolderArchive, Search, SearchX, Timer, X } from "lucide-react";
+import EmptyState from "../components/EmptyState";
 import FileUpload from "../components/FileUpload";
 import IconButton from "../components/IconButton";
-import Spinner from "../components/Spinner";
+import Loaded from "../components/Loaded";
+import { Meter } from "../components/Meter";
 import TopicCard from "../components/TopicCard";
 import { api, uploadPdf } from "../lib/api";
 import { byFile, read, topicsQuery } from "../lib/data";
+import { formatDay, formatScore, toneOf } from "../lib/study";
 import { supabase } from "../lib/supabase";
+import { useLoad } from "../lib/useLoad";
+import { useTopicActions } from "../lib/useTopicActions";
 import { useFeedback } from "../context/FeedbackContext";
+
+const FILTERS = ["All", "Ongoing", "Weak", "Completed"];
+
+async function loadTopics() {
+  // Mark overdue topics first. The list still loads if this fails.
+  await api("/reviews/refresh", { method: "POST" }).catch(() => {});
+  const [topics, reviews] = await Promise.all([
+    read(topicsQuery("not_archived")),
+    read(supabase.from("user_topic_review_features").select("topic_id, latest_score")),
+  ]);
+  const scores = new Map(reviews.map((r) => [r.topic_id, r.latest_score]));
+  return topics.map((t) => ({ ...t, score: scores.get(t.topic_id) ?? null }));
+}
 
 export default function Topics() {
   const navigate = useNavigate();
-  const { notify, confirm } = useFeedback();
-  const [topics, setTopics] = useState(null);
-  const [uploading, setUploading] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      // Mark overdue topics first. The list still loads if this fails.
-      await api("/reviews/refresh", { method: "POST" }).catch(() => {});
-      setTopics(await read(topicsQuery("not_archived")));
-    } catch (error) {
-      setTopics([]);
-      notify(error.message, "danger");
-    }
-  }, [notify]);
-
-  useEffect(() => { load(); }, [load]);
+  const { notify } = useFeedback();
+  const { archive } = useTopicActions();
+  const state = useLoad(loadTopics);
+  const { setData, reload } = state;
+  const [uploading, setUploading] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
 
   const upload = async (file) => {
-    setUploading(true);
+    setUploading(file.name);
     try {
       const result = await uploadPdf("/topics", file);
       notify(result.message);
-      await load();
+      setAdding(false);
+      await reload();
     } catch (error) {
       notify(error.message, "danger");
     } finally {
-      setUploading(false);
+      setUploading(null);
     }
   };
 
-  const archive = async (column, value, question) => {
-    if (!(await confirm(question, "Archive"))) return;
-    try {
-      await read(supabase.from("topics").update({ archive_status: "archived" }).eq(column, value));
-      await load();
-    } catch (error) {
-      notify(error.message, "danger");
-    }
+  const archiveWhere = async (column, value, question) => {
+    if (await archive(column, value, question)) setData((list) => list.filter((t) => t[column] !== value));
   };
+  const renamed = useCallback((id, title) => setData((list) => list.map((t) => (t.topic_id === id ? { ...t, title } : t))), [setData]);
+  const deleted = useCallback((id) => setData((list) => list.filter((t) => t.topic_id !== id)), [setData]);
+
+  const empty = state.data?.length === 0;
 
   return (
     <div className="page">
-      <h2 className="grad_text text-center mb-4">Upload Your PDF</h2>
-      <div className="row justify-content-center mb-4">
-        <div className="col-xl-6 col-md-8">
-          <div className="text-center border border-secondary rounded p-5 bg-secondary bg-opacity-25">
-            {uploading ? (
-              <div role="status">
-                <div className="spinner-border mb-3" />
-                <p className="lead mb-0">Creating topics. This can take a minute.</p>
-              </div>
-            ) : (
-              <>
-                <FileUpload onFile={upload} />
-                <p className="lead mt-3 mb-0">Upload a PDF (up to 5 MB) to generate topics</p>
-              </>
-            )}
-          </div>
+      <header className="page-head">
+        <div>
+          <h1>Study Topics</h1>
+          <p>Upload a PDF and Recallo splits it into topics you can read, test and master.</p>
         </div>
-      </div>
+        {state.data?.length > 0 && (
+          <div className="page-actions">
+            <label className="search">
+              <Search size={17} />
+              <input type="search" className="form-control" placeholder="Search topics" aria-label="Search topics" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </label>
+            <button type="button" className={`btn ${adding ? "btn-ghost" : "btn-cs"}`} aria-expanded={adding} disabled={!!uploading} onClick={() => setAdding((v) => !v)}>
+              {adding ? <><X size={18} /> Close</> : <><FileUp size={18} /> Upload PDF</>}
+            </button>
+          </div>
+        )}
+      </header>
 
-      <div className="container">
-        {topics === null ? <Spinner label="Loading topics" /> : topics.length === 0 ? (
-          <p className="text-center text-white-50">No topics found. Upload a file to get started!</p>
-        ) : byFile(topics).map((group) => (
-          <section className="mt-4" key={group.fileId}>
-            <div className="d-flex justify-content-between align-items-center gap-2 mb-3">
-              <h4 className="mb-0 text-break"><PackageSearch className="me-2" />{group.fileName}</h4>
-              <button type="button" className="btn btn-sm btn-answer flex-shrink-0"
-                onClick={() => archive("file_id", group.fileId, `Archive all topics under "${group.fileName}"?`)}>
-                <FolderArchive size={16} /> Archive Module
-              </button>
-            </div>
-            <div className="row g-3">
-              {group.topics.map((topic) => (
-                <div className="col-sm-6 col-xl-4" key={topic.topic_id}>
-                  <TopicCard
-                    topic={topic}
-                    badge={topic.topic_status}
-                    date={new Date(topic.created_at).toLocaleDateString()}
-                    onRenamed={(id, title) => setTopics((list) => list.map((t) => (t.topic_id === id ? { ...t, title } : t)))}
-                    onDeleted={(id) => setTopics((list) => list.filter((t) => t.topic_id !== id))}
-                  >
-                    <div className="d-flex justify-content-between align-items-center">
-                      <button type="button" className="btn btn-sm btn-cs"
-                        onClick={() => navigate(`/exam?topic=${topic.topic_id}`)}>
-                        Take Exam
-                      </button>
-                      <IconButton label="Archive topic" onClick={() => archive("topic_id", topic.topic_id, "Archive this topic?")}>
-                        <FolderArchive size={18} />
-                      </IconButton>
-                    </div>
-                  </TopicCard>
+      {uploading ? (
+        <div className="panel hero-glow uploading rise" role="status">
+          <span className="icon-tile big"><FileText size={32} /></span>
+          <h2 className="break">Reading {uploading}</h2>
+          <p className="muted">Finding the main ideas and writing a summary for each. This can take a minute.</p>
+          <div className="busy-bar" />
+        </div>
+      ) : (adding || empty) && <div className="rise"><FileUpload large onFile={upload} /></div>}
+
+      <Loaded state={state} label="Loading topics" cards={6}>
+        {(topics) => {
+          if (!topics.length) return !uploading && <p className="muted text-center mt-4">No topics yet. Your first PDF gets you started.</p>;
+          const shown = topics.filter((t) => (filter === "All" || t.topic_status === filter)
+            && `${t.title} ${t.file_name}`.toLowerCase().includes(search.toLowerCase()));
+          return (
+            <>
+              <div className="filter-row" role="group" aria-label="Filter by status">
+                <div className="segmented">
+                  {FILTERS.map((name) => (
+                    <button key={name} type="button" className={filter === name ? "active" : ""} aria-pressed={filter === name} onClick={() => setFilter(name)}>
+                      {name} <span className="num">{name === "All" ? topics.length : topics.filter((t) => t.topic_status === name).length}</span>
+                    </button>
+                  ))}
                 </div>
+              </div>
+              {shown.length === 0 && (
+                <EmptyState icon={SearchX} title="No matching topics" text="Try another word, or show every topic again.">
+                  <button type="button" className="btn btn-ghost" onClick={() => { setSearch(""); setFilter("All"); }}>Show all topics</button>
+                </EmptyState>
+              )}
+              {byFile(shown).map((group) => (
+                <section key={group.fileId}>
+                  <div className="group-head">
+                    <h2><FileText size={20} />{group.fileName}</h2>
+                    <button type="button" className="btn btn-sm btn-ghost"
+                      onClick={() => archiveWhere("file_id", group.fileId, `Archive all topics under "${group.fileName}"?`)}>
+                      <FolderArchive size={16} /> Archive module
+                    </button>
+                  </div>
+                  <div className="card-grid">
+                    {group.topics.map((topic, i) => (
+                      <div className="rise" style={{ "--i": Math.min(i, 8) }} key={topic.topic_id}>
+                        <TopicCard topic={topic} badge={topic.topic_status} date={formatDay(topic.created_at)} onRenamed={renamed} onDeleted={deleted}>
+                          <div className="row-flex between small muted mb-2">
+                            <span>Latest score</span>
+                            <span className="num">{topic.score === null ? "Not tested yet" : `${formatScore(topic.score)}/10`}</span>
+                          </div>
+                          <Meter value={(topic.score ?? 0) * 10} tone={toneOf(topic.score ?? 0)} label={`Latest score for ${topic.title}`} />
+                          <div className="row-flex between mt-3">
+                            <button type="button" className="btn btn-sm btn-cs" onClick={() => navigate(`/exam?topic=${topic.topic_id}`)}>
+                              <Timer size={16} /> Take exam
+                            </button>
+                            <IconButton label="Archive topic" onClick={() => archiveWhere("topic_id", topic.topic_id, "Archive this topic?")}>
+                              <FolderArchive size={18} />
+                            </IconButton>
+                          </div>
+                        </TopicCard>
+                      </div>
+                    ))}
+                  </div>
+                </section>
               ))}
-            </div>
-          </section>
-        ))}
-      </div>
+            </>
+          );
+        }}
+      </Loaded>
     </div>
   );
 }

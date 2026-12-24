@@ -15,6 +15,10 @@ const Chat = lazy(() => import("./pages/Chat"));
 const Profile = lazy(() => import("./pages/Profile"));
 const Todo = lazy(() => import("./pages/Todo"));
 const Topics = lazy(() => import("./pages/Topics"));
+const TopicDetail = lazy(() => import("./pages/TopicDetail"));
+const Results = lazy(() => import("./pages/Results"));
+const Flashcards = lazy(() => import("./pages/Flashcards"));
+const FlashcardDeck = lazy(() => import("./pages/FlashcardDeck"));
 const Exam = lazy(() => import("./pages/Exam"));
 const Progress = lazy(() => import("./pages/Progress"));
 const Archive = lazy(() => import("./pages/Archive"));
@@ -27,7 +31,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 function App() {
   if (missingSettings.length) {
     return (
-      <p className="text-white p-4" role="alert">
+      <p className="p-4" role="alert">
         Recallo is not configured. Set {missingSettings.join(" and ")} in frontend/.env and rebuild.
       </p>
     );
@@ -50,7 +54,11 @@ function App() {
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/todo" element={<Todo />} />
                   <Route path="/topics" element={<Topics />} />
+                  <Route path="/topics/:topicId" element={<TopicDetail />} />
                   <Route path="/exam" element={<Exam />} />
+                  <Route path="/results/:attemptId" element={<Results />} />
+                  <Route path="/flashcards" element={<Flashcards />} />
+                  <Route path="/flashcards/:attemptId" element={<FlashcardDeck />} />
                   <Route path="/progress" element={<Progress />} />
                   <Route path="/archive" element={<Archive />} />
                   <Route path="/studymetrics" element={<StudyMetrics />} />

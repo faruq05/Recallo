@@ -1,35 +1,25 @@
-import { useEffect, useState } from "react";
-import { useMatch, useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useMatch, useNavigate } from "react-router-dom";
+import { Pencil, Search, Trash2 } from "lucide-react";
 import IconButton from "./IconButton";
-import Spinner from "./Spinner";
 import { api } from "../lib/api";
 import { useFeedback } from "../context/FeedbackContext";
 
-export default function History({ open, onClose, version }) {
+/** Saved chats: open, search, rename and delete. */
+export default function History({ version, onOpen }) {
   const navigate = useNavigate();
   const current = useMatch("/chat/:conversationId")?.params.conversationId;
   const { notify, confirm } = useFeedback();
   const [conversations, setConversations] = useState(null);
-  const [search, setSearch] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [search, setSearch] = useState(null);
   const [editing, setEditing] = useState(null);
 
-  useEffect(() => {
-    if (!open) return;
-    api("/conversations")
-      .then(setConversations)
-      .catch((error) => {
-        setConversations([]);
-        notify(error.message, "danger");
-      });
-  }, [open, version, notify]);
-
-  if (!open) return null;
-
-  const openChat = (id) => {
-    navigate(id ? `/chat/${id}` : "/chat");
-    if (window.innerWidth < 768) onClose();
-  };
+  const load = useCallback(() => {
+    setFailed(false);
+    api("/conversations").then(setConversations).catch(() => setFailed(true));
+  }, []);
+  useEffect(load, [load, version]);
 
   const rename = async () => {
     const { id, title } = editing;
@@ -54,63 +44,54 @@ export default function History({ open, onClose, version }) {
     }
   };
 
-  const shown = (conversations ?? []).filter((c) => c.title.toLowerCase().includes(search.toLowerCase()));
+  const shown = (conversations ?? []).filter((c) => c.title.toLowerCase().includes((search ?? "").toLowerCase()));
 
   return (
-    <aside className="history-panel open bg-dark text-white p-3" aria-label="Chat history">
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h5 className="m-0">Chat History</h5>
-        <IconButton label="Close history" onClick={onClose}><X size={20} /></IconButton>
+    <section className="chats" aria-label="Chat history">
+      <div className="chats-head">
+        <span>Recent chats</span>
+        <IconButton label={search === null ? "Search chats" : "Close search"} aria-expanded={search !== null}
+          onClick={() => setSearch(search === null ? "" : null)}>
+          <Search size={15} />
+        </IconButton>
       </div>
-      <button type="button" className="btn btn-sm btn-answer mb-2 w-100" onClick={() => openChat(null)}>
-        <Plus size={16} /> New Chat
-      </button>
-      <input
-        className="form-control form-control-sm bg-dark text-white mb-3"
-        placeholder="Search chats"
-        aria-label="Search chats"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-      {conversations === null ? (
-        <Spinner />
+      {search !== null && (
+        <input className="form-control form-control-sm" placeholder="Search chats" aria-label="Search chats" autoFocus
+          value={search} onChange={(e) => setSearch(e.target.value)} />
+      )}
+      {failed ? (
+        <button type="button" className="text-link small px-3" onClick={load}>Couldn’t load chats. Try again</button>
+      ) : conversations === null ? (
+        <div className="stack px-2" style={{ gap: ".5rem" }} role="status" aria-label="Loading chats">
+          {[1, 2, 3].map((n) => <div key={n} className="skeleton" style={{ height: 28 }} />)}
+        </div>
       ) : (
-        <ul className="list-group list-group-flush chat-list">
-          {shown.length === 0 && <li className="list-group-item bg-dark text-white-50 border-0">No chats found.</li>}
+        <ul>
+          {shown.length === 0 && <li className="small muted px-3">{search ? "No chats match." : "Your chats will show up here."}</li>}
           {shown.map((c) => (
-            <li key={c.conversation_id} className={`history_list ${c.conversation_id === current ? "active" : ""}`}>
-              <div className="d-flex justify-content-between align-items-center">
-                {editing?.id === c.conversation_id ? (
-                  <input
-                    className="form-control form-control-sm bg-dark text-white"
-                    aria-label="Chat title"
-                    autoFocus
-                    value={editing.title}
-                    onChange={(e) => setEditing({ ...editing, title: e.target.value })}
-                    onBlur={rename}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") e.target.blur();
-                      if (e.key === "Escape") setEditing(null);
-                    }}
-                  />
-                ) : (
-                  <button type="button" className="link-btn flex-grow-1 text-start" onClick={() => openChat(c.conversation_id)}>
-                    {c.title}
-                  </button>
-                )}
-                <div className="d-flex ms-2">
-                  <IconButton label="Rename chat" onClick={() => setEditing({ id: c.conversation_id, title: c.title })}>
-                    <Pencil size={16} />
-                  </IconButton>
-                  <IconButton label="Delete chat" onClick={() => remove(c.conversation_id)}>
-                    <Trash2 size={16} />
-                  </IconButton>
-                </div>
-              </div>
+            <li key={c.conversation_id} className={`chat-row ${c.conversation_id === current ? "active" : ""}`}>
+              {editing?.id === c.conversation_id ? (
+                <input className="form-control form-control-sm m-0" aria-label="Chat title" maxLength={120} autoFocus
+                  value={editing.title}
+                  onChange={(e) => setEditing({ ...editing, title: e.target.value })}
+                  onBlur={rename}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") e.target.blur();
+                    if (e.key === "Escape") setEditing(null);
+                  }} />
+              ) : (
+                <>
+                  <Link to={`/chat/${c.conversation_id}`} className="title" title={c.title} onClick={onOpen}>{c.title}</Link>
+                  <span className="tools">
+                    <IconButton label="Rename chat" onClick={() => setEditing({ id: c.conversation_id, title: c.title })}><Pencil size={14} /></IconButton>
+                    <IconButton label="Delete chat" className="danger" onClick={() => remove(c.conversation_id)}><Trash2 size={14} /></IconButton>
+                  </span>
+                </>
+              )}
             </li>
           ))}
         </ul>
       )}
-    </aside>
+    </section>
   );
 }
