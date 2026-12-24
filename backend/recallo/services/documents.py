@@ -73,7 +73,7 @@ def summarise(app, user_id: str, file_id: str | None = None) -> str:
     name, text = document_text(app, user_id, file_id)
     sections = _sections(text)
     if len(sections) > 1:
-        sections = [app.llm.ask(f"List the key points of this part of a document.\n\n{s}", max_tokens=700)
+        sections = [app.llm.ask(f"List the key points of this part of a document.\n\n{s}", max_tokens=700, task="quick")
                     for s in sections]
     return app.llm.ask(
         "Summarise the material below for a student. Keep it short and structured, with key takeaways. "
