@@ -208,7 +208,7 @@ export default function MindMap({ map, onChange, onAsk }) {
                 {isDone(selected) ? "Mark as not done" : selected.children.length ? "Mark all as done" : "Mark as done"}
               </button>
               <button type="button" className="btn btn-sm btn-ghost"
-                onClick={() => onAsk(`Teach me about "${selected.title}"${selected.id ? ` as part of "${map.title}"` : ""}.`)}>
+                onClick={() => onAsk({ mapId: map.map_id, nodeId: selected.id, title: selected.title })}>
                 Ask Recallo about this
               </button>
             </div>

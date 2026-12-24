@@ -5,6 +5,7 @@ import { ArrowRight, Check, Copy, FileText, Pencil, Pin } from "lucide-react";
 import ChatInput from "../components/ChatInput";
 import IconButton from "../components/IconButton";
 import MindMap from "../components/MindMap";
+import NodeChat from "../components/NodeChat";
 import { PinsPanel, SelectionPin } from "../components/Pins";
 import { findRange } from "../lib/highlight";
 import RecalloVisual3D from "../components/RecalloVisual3D";
@@ -68,6 +69,8 @@ export default function Chat() {
   const [documents, setDocuments] = useState([]);
   const [fileId, setFileId] = useState("");
   const [showPins, setShowPins] = useState(false);
+  // The mind map box being asked about in the small chat window.
+  const [asked, setAsked] = useState(null);
   // The pin being opened, until its message is on screen.
   const [jump, setJump] = useState(null);
   const controller = useRef(null);
@@ -161,11 +164,6 @@ export default function Chat() {
 
   const updateMap = (map) =>
     setMessages((list) => list.map((m) => (m.map?.map_id === map.map_id ? { ...m, map } : m)));
-
-  const askAbout = (question) => {
-    setMode("chat");
-    setInput(question);
-  };
 
   const send = async () => {
     if (!canSend || loading) return;
@@ -285,7 +283,7 @@ export default function Chat() {
                 <Link to={`/mindmaps/${m.map.map_id}`} className="text-link">Open full page <ArrowRight size={16} /></Link>
               </div>
               {m.map.partial && <p className="small muted mb-2">This document is long, so the map is based on excerpts from start to end.</p>}
-              <MindMap map={m.map} onChange={updateMap} onAsk={askAbout} />
+              <MindMap map={m.map} onChange={updateMap} onAsk={setAsked} />
             </div>
           ) : m.type === "user" ? (
             <div key={m.id} className="bubble-row rise">
@@ -344,6 +342,7 @@ export default function Chat() {
           </>
         )}
       </div>
+      <NodeChat asked={asked} onClose={() => setAsked(null)} aboveComposer />
     </div>
   );
 }
