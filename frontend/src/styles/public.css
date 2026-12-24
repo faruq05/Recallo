@@ -108,9 +108,15 @@
   .site-header .sign-in { display: none; }
   .bento > *, .bento > .wide { grid-column: 1 / -1; }
   .steps, .devs { grid-template-columns: 1fr; }
+  /* Narrow phones: keep the menu button on the screen. */
+  .site-header .btn { padding-inline: .8rem; white-space: nowrap; }
+  .site-header .brand { font-size: 1.15rem; }
+  .site-header .row-flex { gap: .25rem; }
   .cta { flex-direction: column; align-items: flex-start; }
   .demo { min-height: 430px; padding: .85rem; }
   .demo-map { gap: 1.25rem; }
   .demo-map li::before { width: 1.25rem; }
   .demo-tabs > * { padding-inline: .6rem; }
 }
+/* Very narrow phones: the page's own buttons already lead into the app. */
+@media (max-width: 339px) { .site-header .btn { display: none; } }
