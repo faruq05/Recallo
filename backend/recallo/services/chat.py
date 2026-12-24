@@ -75,8 +75,9 @@ def reply(app, *, user_id, message: str, mode: str, conversation_id, anonymous_h
         title = _title_for(app, message)
         conversation_id = app.db.table("conversations").insert(
             {"user_id": user_id, "title": title}).execute().data[0]["conversation_id"]
-    app.db.table("chat_logs").insert({
+    saved = app.db.table("chat_logs").insert({
         "conversation_id": conversation_id, "user_id": user_id,
-        "user_message": message, "response_message": answer}).execute()
+        "user_message": message, "response_message": answer}).execute().data[0]
     app.db.table("conversations").update({"updated_at": now}).eq("conversation_id", conversation_id).execute()
-    return {"response": answer, "conversation_id": conversation_id, "title": title}
+    return {"response": answer, "conversation_id": conversation_id, "title": title,
+            "message_id": saved["message_id"]}

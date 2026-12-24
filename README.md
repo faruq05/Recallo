@@ -5,7 +5,8 @@ mistakes with flashcards, and come back when spaced repetition says it is time. 
 request into an interactive mind map to study from, and
 see your to-dos on a calendar. You can also chat with an AI tutor or ask
 questions about your own documents. Each topic also links to YouTube videos about it, and
-every PDF you upload is kept in a library where you can open, rename or delete it.
+every PDF you upload is kept in a library where you can open, rename or delete it. You can
+pin parts of a chat and jump back to them.
 
 ## How it is built
 
