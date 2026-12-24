@@ -5,7 +5,7 @@ import IconButton from "./IconButton";
 import Spinner from "./Spinner";
 import { api } from "../lib/api";
 import { useFeedback } from "../context/FeedbackContext";
-import "../pins.css";
+import "../styles/extras.css";
 
 const messageOf = (node) => (node?.nodeType === 1 ? node : node?.parentElement)?.closest("[data-pin-message]");
 
@@ -83,23 +83,23 @@ export function PinsPanel({ show, onClose, onOpen }) {
 
   return (
     <Offcanvas show={show} onHide={onClose} placement="end" className="pins-panel">
-      <Offcanvas.Header closeButton closeVariant="white">
+      <Offcanvas.Header closeButton>
         <Offcanvas.Title>Pins</Offcanvas.Title>
       </Offcanvas.Header>
       <Offcanvas.Body>
         {pins === null ? <Spinner label="Loading pins" /> : pins.length === 0 ? (
-          <p className="text-white-50">Nothing pinned yet. Select text in a saved chat and press Pin.</p>
+          <p className="muted">Nothing pinned yet. Select text in a saved chat and press Pin.</p>
         ) : (
-          <ul className="list-unstyled">
+          <ul>
             {pins.map((pin) => (
               <li key={pin.pin_id} className="pin-row">
-                <button type="button" className="link-btn text-start flex-grow-1" onClick={() => onOpen(pin)}>
+                <button type="button" className="link-btn pin-open" onClick={() => onOpen(pin)}>
                   <span className="pin-text">{pin.text}</span>
-                  <small className="d-block text-white-50">
+                  <span className="small muted">
                     {pin.title} · {pin.role === "user" ? "You" : "Recallo"}
-                  </small>
+                  </span>
                 </button>
-                <IconButton label="Remove pin" onClick={() => remove(pin)}><Trash2 size={16} /></IconButton>
+                <IconButton className="danger" label="Remove pin" onClick={() => remove(pin)}><Trash2 size={16} /></IconButton>
               </li>
             ))}
           </ul>

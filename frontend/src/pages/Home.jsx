@@ -1,189 +1,88 @@
-import React from "react";
-import { Link } from "react-router-dom";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
-// import aivis from "../assets/ai-assistant.png";
-import RecalloVisual3D from "../components/RecalloVisual3D";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { ArrowRight, BookOpenCheck, BrainCircuit, ChartSpline, GalleryHorizontalEnd, Gauge, MessagesSquare, Network } from "lucide-react";
 import AboutSection from "../components/AboutSection";
-import recalloLogo from "../assets/recallo.png";
-import recallo_banner from "../assets/recallo_banner.webp";
-import cta from "../assets/recall_cta.webp"
-import {
-  BrainCircuit,
-  ScanSearch,
-  BookOpenCheck,
-  LandPlot,
-  ChartSpline,
-  Microchip,
-} from "lucide-react";
+import Demo from "../components/Demo";
+import Footer from "../components/Footer";
+import Header from "../components/Header";
+import banner from "../assets/recallo_banner.webp";
 
-const Home = () => {
+const STEPS = [
+  ["Upload a PDF", "Lecture slides or a chapter, up to 5 MB."],
+  ["Read the topics", "Each one comes with a short summary."],
+  ["Take the exam", "10 questions, 10 minutes, instant marks."],
+  ["Come back on time", "Recallo picks the day of your next review."],
+];
+
+const FEATURES = [
+  [MessagesSquare, "AI-powered study chat", "Ask anything, anytime. Switch to Doc mode to ask about your own PDFs.", true],
+  [Network, "Interactive mind maps", "Turn a goal or a PDF into a study plan you can explore and tick off.", true],
+  [BookOpenCheck, "Tailored practice exams", "Questions built from your material, including ones you missed last time."],
+  [GalleryHorizontalEnd, "Smart flashcards and answer review", "See why each answer was right or wrong, then drill it."],
+  [BrainCircuit, "Spaced repetition", "Reviews spread out as you improve, so what you learn stays."],
+  [Gauge, "Study metrics dashboard", "Streaks, recent activity, weak spots and strong topics in one place.", true],
+  [ChartSpline, "Graph-based performance insights", "Watch your marks move from one exam to the next.", true],
+];
+
+export default function Home() {
+  const { hash } = useLocation();
+  useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
+
   return (
-    <div className="home-container">
+    <div className="site">
       <Header />
-      <div className="container">
-        <div className="hero banner">
-          <div className="row">
-            <div className="col-md-12">
-              <div className="hero_content text-center">
-                <div className="d-flex justify-content-center align-items-center mb-3">
-                  <RecalloVisual3D />
-                </div>
-                {/* <img src={aivis} alt="ai_visualiser" className="img-fluid visual_img"/> */}
-                <h1 className="grad_text">
-                  Recallo: Your AI Study Partner for Smarter Retention
-                </h1>
-                <p className="pt-4 pb-4">
-                  Recallo is an AI-driven learning companion that enhances
-                  memory retention through personalized spaced repetition and
-                  intelligent recall strategies perfect for students,
-                  professionals, and lifelong learners.
-                </p>
-                <div className="hero_button">
-                  <Link to="/chat" className="btn btn-cs me-3">
-                    Go to Recallo
-                  </Link>
-                  <Link to="/signin" className="btn btn-cs me-3">
-                    Sign Up Today
-                  </Link>
-                </div>
+      <main>
+        <section className="hero">
+          <div className="site-wide hero-grid">
+            <div className="hero-copy rise">
+              <h1 className="display">Turn dense PDFs into <span className="grad_text">things you remember</span></h1>
+              <p>Recallo is your AI study partner. It breaks your notes into topics, tests you on them, and brings each one back right before you’d forget it.</p>
+              <div className="row-flex wrap">
+                <Link to="/chat" className="btn btn-cs btn-lg">Go to Recallo <ArrowRight size={18} /></Link>
+                <Link to="/signin?view=sign_up" className="btn btn-ghost btn-lg">Sign up today</Link>
               </div>
+              <p className="small">Free to use. You can chat before you sign up.</p>
             </div>
+            <Demo />
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* about section */}
-      <div className="container pc" id="about">
-        <div className="row align-items-center g-5">
-          <div className="col-md-10 m-auto">
-            <AboutSection />
-          </div>
-          <div className="col-md-12 col-xl-6">
-            <img
-              src={recalloLogo}
-              alt="recallo_logo"
-              className="img-fluid logo mb-4"
-            />
+        <section className="site-wide" aria-label="How it works">
+          <ol className="steps">
+            {STEPS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
+          </ol>
+        </section>
 
-            <h4 className="text-white ovr">
-              Leveraging advanced spaced repetition and adaptive memory
-              techniques, Recallo helps students and lifelong learners identify{" "}
-              <span className="hl">what topics they struggle with</span> and
-              provides personalized, interactive reminders whether through
-              quizzes, visuals, or bite sized notes.{" "}
-              <span className="hl">Say goodbye to cramming and guesswork.</span>{" "}
-              Recallo makes your study sessions smarter, more focused, and less
-              stressful by ensuring you{" "}
-              <span className="hl">
-                review the right material at the right time.
-              </span>
-            </h4>
+        <section className="site-wide section" id="about">
+          <AboutSection />
+          <div className="about-grid">
+            <p>
+              Leveraging advanced spaced repetition and adaptive memory techniques, Recallo helps students and lifelong learners
+              identify <strong className="accent">what topics they struggle with</strong> and provides personalized, interactive
+              reminders whether through quizzes, visuals, or bite sized notes. Say goodbye to cramming and guesswork. Recallo makes
+              your study sessions smarter, more focused, and less stressful by ensuring you{" "}
+              <strong className="accent">review the right material at the right time.</strong>
+            </p>
+            <img src={banner} alt="Recallo running on a phone" width="4200" height="3150" loading="lazy" />
           </div>
-          <div className="col-md-12 col-xl-6">
-            <img
-              src={recallo_banner}
-              alt="recallo_logo"
-              className="img-fluid rbc"
-            />
-          </div>
-        </div>
-      </div>
+        </section>
 
-      {/* feature */}
-      <div className="container pc" id="features">
-        <div className="row align-items-center">
-          <div className="col-md-12 text-center about_section">
-            <h3 className="grad_text"> Core Features</h3>
-            <h2 className="mb-2 mt-2">
-              Unlock your academic potential with tools designed to personalize,
-              analyze, and optimize your learning journey.
-            </h2>
+        <section className="site-wide" id="features" style={{ paddingBottom: "5rem" }}>
+          <div className="section section-head" style={{ paddingBottom: 0 }}>
+            <h2>One study loop, start to finish</h2>
+            <p>Tools designed to personalize, analyze, and optimize your learning journey.</p>
           </div>
-        </div>
-        <div className="row g-4">
-          <div className="col-md-6 col-xl-4">
-            <div className="ft_box">
-              <Microchip size={50} color="#fff" />
-              <h4>AI-Powered Study Chat</h4>
-              <p>
-                Ask anything, anytime. Get instant help through your own
-                personalized study assistant.
-              </p>
-            </div>
+          <div className="bento">
+            {FEATURES.map(([Icon, title, text, wide]) => (
+              <article key={title} className={`panel lift ${wide ? "wide" : ""}`}>
+                <span className="icon-tile"><Icon size={23} /></span><h3>{title}</h3><p>{text}</p>
+              </article>
+            ))}
           </div>
-          <div className="col-md-6 col-xl-4">
-            <div className="ft_box">
-              <ScanSearch size={50} color="#fff" />
-              <h4>Smart Flashcards & Answer Review</h4>
-              <p>
-                Review mistakes and strengthen memory with flashcards and
-                detailed answer breakdowns after each quiz.
-              </p>
-            </div>
-          </div>
-          <div className="col-md-6 col-xl-4">
-            <div className="ft_box">
-              <BookOpenCheck size={50} color="#fff" />
-              <h4>Tailored Practice Exams</h4>
-              <p>
-                Take quizzes designed around your weak points to focus on what
-                needs improvement most.
-              </p>
-            </div>
-          </div>
-          <div className="col-md-6 col-xl-4">
-            <div className="ft_box">
-              <LandPlot size={50} color="#fff" />
-              <h4>StudyMetrics Dashboard</h4>
-              <p>
-                Track your learning journey with real-time stats, recent
-                activity, and progress summaries.
-              </p>
-            </div>
-          </div>
-          <div className="col-md-6 col-xl-4">
-            <div className="ft_box">
-              <ChartSpline size={50} color="#fff" />
-              <h4>Graph-Based Performance Insights</h4>
-              <p>
-                Visualize your growth and topic mastery with clean, intuitive
-                charts and graphs.
-              </p>
-            </div>
-          </div>
-          <div className="col-md-6 col-xl-4">
-            <div className="ft_box">
-              <BrainCircuit size={50} color="#fff" />
-              <h4>Spaced Repetition System</h4>
-              <p>
-                Master topics long-term with intelligent review scheduling based
-                on your forgetting curve.
-              </p>
-            </div>
-          </div>
-          <div className="col-md-12 text-center">
-            <Link to="/features" className="btn btn-cs me-3">
-              See All Features
-            </Link>
-          </div>
-        </div>
-      </div>
-
-      {/* cta */}
-      <div className="container pc" id="cta">
-        <div className="row text-center">
-           <img
-              src={cta}
-              alt="recallo_logo"
-              className="img-fluid rbc rbc2 rbc3"
-            />
-        </div>
-      </div>
-
+          <Link to="/features" className="btn btn-ghost mt-4">See all features <ArrowRight size={17} /></Link>
+        </section>
+      </main>
       <Footer />
     </div>
   );
-};
-
-export default Home;
+}

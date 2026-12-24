@@ -1,0 +1,117 @@
+/* Recallo design tokens. Dark is the default theme; light overrides it below. */
+:root {
+  --gold: #edb437;
+  --gold-hover: #e49c00;
+  --black: #060606;
+  --success: #28a745;
+  --danger: #dc3545;
+  --danger-hover: #850915;
+
+  /* Surfaces, from furthest back to closest */
+  --bg-dim: #060606;
+  --bg: #171717;
+  --surface-1: #1e1e1e;
+  --surface-2: #242424;
+  --surface-3: #272727;
+  --surface-4: #2f2f2f;
+  --input-bg: #2a2a2a;
+  --bar: #171717cc;
+
+  /* Text */
+  --ink: #ffffffde;
+  --ink-strong: #fff;
+  --muted: #a3a3a3;
+
+  /* Lines */
+  --line: #ffffff21;
+  --line-soft: #ffffff14;
+  --input-line: #444;
+
+  /* Accents used as text or as a tinted background */
+  --accent: #edb437;
+  --accent-soft: #412d00;
+  --on-accent-soft: #ffdea4;
+  --good: #4cc86a;
+  --good-soft: #28a74526;
+  --bad: #ff7b86;
+  --bad-soft: #dc35452b;
+  --glow: #edb43729;
+  --shadow: 0 18px 50px -20px #000000b3;
+
+  --font-body: "DM Sans Variable", "DM Sans", system-ui, sans-serif;
+  --font-display: "Raleway Variable", "Raleway", var(--font-body);
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 24px;
+  --r-full: 999px;
+
+  --quick: 120ms ease-out;
+  --enter: 240ms cubic-bezier(.2, 0, 0, 1);
+  --fill: 700ms cubic-bezier(.16, 1, .3, 1);
+
+  /* Names used before the redesign. Kept so that older component styles still work. */
+  --cs-primary: var(--gold);
+  --cs-black: var(--black);
+  --cs-white: var(--ink-strong);
+  --cs-hover: var(--gold-hover);
+  --cs-border: var(--line);
+  --cs-matblack: var(--surface-3);
+  --cs-dark-bg: var(--bg);
+  --cs-dark-bg-alpha: var(--bar);
+  --cs-text-primary: var(--ink);
+  --cs-text-muted: var(--muted);
+  --cs-backdrop: var(--surface-2);
+  --cs-input-bg: var(--input-bg);
+  --cs-input-border: var(--input-line);
+  --cs-success: var(--success);
+  --cs-danger: var(--danger);
+  --cs-danger-hover: var(--danger-hover);
+  --space-xl: 20px;
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg-dim: #f1f0ec;
+  --bg: #f9f9f9;
+  --surface-1: #f3f3f3;
+  --surface-2: #eeeeee;
+  --surface-3: #ffffff;
+  --surface-4: #f3f1ec;
+  --input-bg: #ffffff;
+  --bar: #f9f9f9d9;
+  --ink: #171717;
+  --ink-strong: #060606;
+  --muted: #5a5a5a;
+  --line: #00000024;
+  --line-soft: #00000014;
+  --input-line: #c9c9c9;
+  --accent: #7b5800;
+  --accent-soft: #ffefd6;
+  --on-accent-soft: #412d00;
+  --good: #1a7431;
+  --good-soft: #28a74524;
+  --bad: #b3202f;
+  --bad-soft: #dc35451f;
+  --glow: #edb43733;
+  --shadow: 0 18px 40px -24px #00000059;
+  color-scheme: light;
+
+  /* Bootstrap's "white" and "dark" helpers follow the theme. */
+  --bs-white-rgb: 23, 23, 23;
+  --bs-dark-rgb: 255, 255, 255;
+}
+
+/* Bootstrap reads these, so its own components match in both themes. */
+:root, [data-bs-theme] {
+  --bs-body-font-family: var(--font-body);
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--ink);
+  --bs-heading-color: var(--ink-strong);
+  --bs-border-color: var(--line);
+  --bs-secondary-color: var(--muted);
+  --bs-link-color: var(--accent);
+  --bs-link-hover-color: var(--accent);
+}

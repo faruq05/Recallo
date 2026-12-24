@@ -1,70 +1,38 @@
-import React, { useState, useEffect } from "react";
-import recalloLogo from "../assets/recallo.png";
-import { EqualApproximately } from "lucide-react";
+import { useState } from "react";
+import { Link, NavLink } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+import Brand from "./Brand";
+import IconButton from "./IconButton";
+import ThemeToggle from "./ThemeToggle";
+import { useAuth } from "../context/AuthContext";
+import "../styles/public.css";
 
-const Header = () => {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
-
-  useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 100);
-    };
-
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  const toggleNavbar = () => {
-    setIsCollapsed(!isCollapsed);
-  };
-
-  const closeNavbar = () => {
-    setIsCollapsed(false);
-  };
-
+export default function Header() {
+  const { user } = useAuth();
+  const [open, setOpen] = useState(false);
   return (
-    <header className={`header ${isScrolled ? "scrolled" : ""}`}>
-      <nav className="navbar navbar-expand-lg">
-        <div className="container-fluid">
-          <a className="navbar-brand" href="/">
-            <img
-              src={recalloLogo}
-              alt="recallo_logo logo"
-              className="img-fluid logo"
-              
-            />
-          </a>
-          <button className="navbar-toggler ms-auto" type="button" onClick={toggleNavbar}>
-            <span className="navbar-toggler-menu">
-              <EqualApproximately size={30} />
-            </span>
-          </button>
-
-          <div className={`collapse navbar-collapse ${isCollapsed ? "show" : ""}`}>
-            <ul className="navbar-nav ms-auto me-auto mb-2 mb-lg-0" onClick={closeNavbar}>
-              <li className="nav-item">
-                <a className="nav-link active" aria-current="page" href="/">Home</a>
-              </li>
-              <li className="nav-item">
-                <a className="nav-link" href="#about">About</a>
-              </li>
-              <li className="nav-item">
-                <a className="nav-link" href="/features">Features</a>
-              </li>
-              <li className="nav-item">
-                <a className="nav-link" href="/developers">Developers</a>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <a href="/signin" className="btn btn-cs header-btn">Get Started</a>
-          </div>
+    <header className="site-header">
+      <div className="site-wide">
+        <Brand />
+        <nav className={`site-nav segmented ${open ? "open" : ""}`} aria-label="Main" onClick={() => setOpen(false)}>
+          <NavLink to="/" end>Home</NavLink>
+          <Link to="/#about">About</Link>
+          <NavLink to="/features">Features</NavLink>
+          <NavLink to="/developers">Developers</NavLink>
+        </nav>
+        <div className="row-flex">
+          <ThemeToggle />
+          {user ? <Link to="/chat" className="btn btn-cs">Open Recallo</Link> : (
+            <>
+              <Link to="/signin" className="btn btn-ghost sign-in">Sign in</Link>
+              <Link to="/signin?view=sign_up" className="btn btn-cs">Get started</Link>
+            </>
+          )}
+          <IconButton label={open ? "Close menu" : "Open menu"} className="menu-button" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+            {open ? <X size={22} /> : <Menu size={22} />}
+          </IconButton>
         </div>
-      </nav>
+      </div>
     </header>
   );
-};
-
-export default Header;
+}

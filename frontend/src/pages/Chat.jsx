@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { Pencil, Pin } from "lucide-react";
-import aivis from "../assets/ai-assistant.png";
+import { ArrowRight, Check, Copy, FileText, Pencil, Pin } from "lucide-react";
 import ChatInput from "../components/ChatInput";
 import IconButton from "../components/IconButton";
 import MindMap from "../components/MindMap";
@@ -12,8 +11,42 @@ import RecalloVisual3D from "../components/RecalloVisual3D";
 import { api, uploadPdf } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
+import { firstName } from "../lib/person";
+import "../styles/chat.css";
 
 let nextId = 1;
+
+/** Ways to start, by mode. Choosing one fills the message box, ready to finish. */
+const STARTERS = {
+  chat: [
+    ["Explain it simply", "Explain osmosis like I’m seeing it for the first time."],
+    ["Quiz me", "Ask me 5 quick questions about cell division, one at a time."],
+    ["Plan my evening", "I have two hours tonight and a physics test tomorrow. How should I study?"],
+  ],
+  document: [
+    ["Summarize it", "Give me a summary of this document."],
+    ["Find what matters", "What are the most important ideas in this document?"],
+    ["Test me", "Create practice questions from this document."],
+  ],
+  mindmap: [
+    ["Plan a week", "I have 7 days and one hour a day to learn organic chemistry basics."],
+    ["Break down a topic", "Map out photosynthesis from the big picture to the details."],
+    ["Revise for an exam", "I have 3 days to revise linear algebra. Focus on eigenvalues."],
+  ],
+};
+
+function CopyButton({ text }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch { /* the browser refused; the text can still be selected */ }
+  };
+  return <IconButton label={copied ? "Copied" : "Copy answer"} onClick={copy}>{copied ? <Check size={16} className="good" /> : <Copy size={16} />}</IconButton>;
+}
+
 const message = (type, text, extra) => ({ id: nextId++, type, text, ...extra });
 
 export default function Chat() {
@@ -29,6 +62,8 @@ export default function Chat() {
   const [input, setInput] = useState(opened?.draft ?? "");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  // True while a saved conversation is being fetched.
+  const [opening, setOpening] = useState(false);
   const [mode, setMode] = useState(opened?.mode ?? "chat");
   const [documents, setDocuments] = useState([]);
   const [fileId, setFileId] = useState("");
@@ -45,7 +80,9 @@ export default function Chat() {
     shownId.current = conversationId;
     controller.current?.abort();
     setMessages([]);
+    setOpening(false);
     if (!conversationId || !user) return;
+    setOpening(true);
     api(`/conversations/${conversationId}/logs`)
       .then((logs) => {
         if (shownId.current !== conversationId) return;
@@ -57,7 +94,8 @@ export default function Chat() {
       .catch((error) => {
         notify(error.message, "danger");
         navigate("/chat", { replace: true });
-      });
+      })
+      .finally(() => { if (shownId.current === conversationId) setOpening(false); });
   }, [conversationId, user, navigate, notify]);
 
   useEffect(() => {
@@ -78,7 +116,7 @@ export default function Chat() {
     const range = findRange(found, jump.text);
     // Browsers without custom highlights still outline the message.
     if (range && window.Highlight) CSS.highlights.set("pinned", new window.Highlight(range));
-    const bubble = found.closest(".chat-response");
+    const bubble = found.closest(".bubble-row, .answer-row");
     (range?.startContainer.parentElement ?? bubble).scrollIntoView({ block: "center" });
     bubble.classList.add("pin-target");
     setJump(null);
@@ -204,77 +242,76 @@ export default function Chat() {
     if (found) setInput(found.draft ?? found.text);
   };
 
-  const name = user?.user_metadata?.full_name;
+  const name = firstName(user);
+  const blank = messages.length === 0 && !loading && !uploading && !opening;
 
   return (
     <div className="chat-page">
-      <div className="chatinterface">
-        {user && (
-          <button type="button" className="btn btn-sm btn-outline-light pins-button" onClick={() => setShowPins(true)}>
-            <Pin size={14} /> Pins
-          </button>
-        )}
-        <div className="chat-response-section" ref={scroller}>
-          <div className="chat-header text-center mb-4">
-            <RecalloVisual3D />
-            <h2 className="grad_text mt-2">Hello{name ? `, ${name}` : ""}! Ask Recallo</h2>
-            {!user && <p className="text-white-50">You can chat without an account. Sign in to save chats and study your documents.</p>}
-          </div>
-
-          {messages.map((m) => m.type === "map" ? (
-            <div key={m.id} className="chat-map fade-in-down">
-              <div className="d-flex flex-wrap justify-content-between gap-2 mb-2">
-                <strong>Your mind map is ready and saved in Mind Maps.</strong>
-                <Link to={`/mindmaps/${m.map.map_id}`} className="text-warning">Open full page</Link>
-              </div>
-              {m.map.partial && <p className="small text-white-50 mb-2">This document is long, so the map is based on excerpts from start to end.</p>}
-              <MindMap map={m.map} onChange={updateMap} onAsk={askAbout} />
-            </div>
-          ) : (
-            <div key={m.id} className={`chat-response ${m.type}`}>
-              {m.type === "user" ? (
-                <>
-                  <p className="mb-0 pre-wrap">
-                    <strong className="d-block mb-2">You:</strong>
-                    <span data-pin-message={m.logId} data-pin-role="user">{m.text}</span>
-                  </p>
-                  <div className="message-actions d-flex mt-2">
-                    <IconButton label="Edit and ask again" className="chat_ic" onClick={() => edit(m.id)}>
-                      <Pencil size={16} />
-                    </IconButton>
-                  </div>
-                </>
-              ) : (
-                <div className="fade-in-down">
-                  <strong className="d-flex align-items-center mb-3 ai_response">
-                    <img src={aivis} alt="" className="img-fluid visual_img rec_img" />
-                    Recallo:
-                  </strong>
-                  <div data-pin-message={m.logId} data-pin-role="ai">
-                    <ReactMarkdown>{m.text}</ReactMarkdown>
-                  </div>
-                </div>
+      {user && (
+        <button type="button" className="btn btn-sm btn-ghost pins-button" onClick={() => setShowPins(true)}>
+          <Pin size={14} /> Pins
+        </button>
+      )}
+      <div className="chat-scroll" ref={scroller}>
+        <div className="chat-column">
+          {blank && (
+            <div className="chat-hello rise">
+              <RecalloVisual3D />
+              <h1><span className="grad_text">Hello{name ? `, ${name}` : ""}!</span> What are we learning?</h1>
+              {!user && !authLoading && (
+                <p className="muted">You can chat without an account. <Link to="/signin" className="text-link">Sign in</Link> to save chats and study your documents.</p>
               )}
+              <div className="starters" key={mode}>
+                {STARTERS[mode].map(([title, text], i) => (
+                  <button key={title} type="button" className="panel lift rise" style={{ "--i": i + 1 }} onClick={() => setInput(text)}>
+                    <strong>{title}<ArrowRight size={16} /></strong>
+                    <span className="small muted">{text}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {opening && [1, 2].map((n) => (
+            <div key={n} role="status" aria-label="Loading conversation">
+              <div className="skeleton mine-skeleton" /><div className="skeleton answer-skeleton" />
             </div>
           ))}
+
+          {messages.map((m) => m.type === "map" ? (
+            <div key={m.id} className="chat-map rise">
+              <div className="row-flex wrap between mb-2">
+                <strong>Your mind map is ready and saved in Mind Maps.</strong>
+                <Link to={`/mindmaps/${m.map.map_id}`} className="text-link">Open full page <ArrowRight size={16} /></Link>
+              </div>
+              {m.map.partial && <p className="small muted mb-2">This document is long, so the map is based on excerpts from start to end.</p>}
+              <MindMap map={m.map} onChange={updateMap} onAsk={askAbout} />
+            </div>
+          ) : m.type === "user" ? (
+            <div key={m.id} className="bubble-row rise">
+              <IconButton label="Edit and ask again" onClick={() => edit(m.id)}><Pencil size={15} /></IconButton>
+              <div className="bubble pre-wrap" data-pin-message={m.logId} data-pin-role="user">{m.text}</div>
+            </div>
+          ) : (
+            <article key={m.id} className="answer-row rise">
+              <img src="/favicon.png" alt="Recallo" className="answer-mark" />
+              <div className="answer-body">
+                <div className="markdown" data-pin-message={m.logId} data-pin-role="ai"><ReactMarkdown>{m.text}</ReactMarkdown></div>
+                {!m.note && <CopyButton text={m.text} />}
+              </div>
+            </article>
+          ))}
+
           {(loading || uploading) && (
-            <div className="chat-response ai" role="status">
-              <span className="spinner-border spinner-border-sm me-2" />
-              {uploading ? "Reading your document..." : mode === "mindmap" ? "Drawing your mind map..." : "Recallo is thinking..."}
+            <div className="answer-row rise" role="status">
+              <img src="/favicon.png" alt="" className="answer-mark thinking" />
+              <p className="thinking-text">{uploading ? "Reading your document" : mode === "mindmap" ? "Drawing your mind map" : "Recallo is thinking"}<i /><i /><i /></p>
             </div>
           )}
         </div>
+      </div>
 
-        {mode !== "chat" && documents.length > 0 && (
-          <label className="doc-picker small">
-            <span className="me-2">Document</span>
-            <select className="form-select form-select-sm" value={fileId} onChange={(e) => setFileId(e.target.value)}>
-              <option value="">{mode === "mindmap" ? "No document, only my message" : "All documents (summaries use the newest)"}</option>
-              {documents.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </select>
-          </label>
-        )}
-
+      <div className="chat-dock">
         <ChatInput
           input={input}
           setInput={setInput}
@@ -287,7 +324,19 @@ export default function Chat() {
           canSend={canSend}
           canUseDocuments={!!user}
           onFile={upload}
-        />
+        >
+          {mode !== "chat" && documents.length > 0 && (
+            <label className="doc-picker small">
+              <FileText size={16} className="accent" />
+              <span className="visually-hidden">Document</span>
+              <select className="form-select form-select-sm" value={fileId} onChange={(e) => setFileId(e.target.value)}>
+                <option value="">{mode === "mindmap" ? "No document, only my message" : "All documents (summaries use the newest)"}</option>
+                {documents.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+              </select>
+            </label>
+          )}
+        </ChatInput>
+        <p className="small muted text-center">Recallo can make mistakes. Check important facts.</p>
         {user && (
           <>
             <SelectionPin />

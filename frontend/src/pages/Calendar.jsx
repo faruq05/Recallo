@@ -6,13 +6,14 @@ import TaskModal from "../components/TaskModal";
 import { dayKey, fromKey, monthDays, moveToDay } from "../lib/calendar";
 import { read } from "../lib/data";
 import { supabase } from "../lib/supabase";
+import { LANES } from "../lib/tasks";
 import { useAuth } from "../context/AuthContext";
 import { useFeedback } from "../context/FeedbackContext";
-import "../calendar.css";
+import "../styles/extras.css";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const CARDS_PER_DAY = 3;
-const STATUS = { todo: "To Do", on_hold: "On Hold", completed: "Completed" };
+const STATUS = Object.fromEntries(LANES.map((lane) => [lane.id, lane.title]));
 
 const timeOf = (task) => new Date(task.due_date).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const isLate = (task) => task.status !== "completed" && new Date(task.due_date) < new Date();
@@ -105,19 +106,22 @@ export default function Calendar() {
 
   return (
     <div className="page">
-      <div className="container-fluid calendar">
-        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-          <h2 className="grad_text mb-0">Calendar</h2>
-          <div className="d-flex align-items-center gap-2">
-            <IconButton label="Previous month" onClick={() => goMonth(-1)}><ChevronLeft /></IconButton>
-            <h5 className="mb-0 calendar-month" aria-live="polite">{heading}</h5>
-            <IconButton label="Next month" onClick={() => goMonth(1)}><ChevronRight /></IconButton>
-            <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setSelected(today)}>Today</button>
-          </div>
+      <header className="page-head">
+        <div>
+          <h1>Calendar</h1>
+          <p>Your to-dos on the days they are due. Drag one to move it.</p>
         </div>
+        <div className="page-actions">
+          <IconButton label="Previous month" onClick={() => goMonth(-1)}><ChevronLeft size={20} /></IconButton>
+          <h2 className="calendar-month" aria-live="polite">{heading}</h2>
+          <IconButton label="Next month" onClick={() => goMonth(1)}><ChevronRight size={20} /></IconButton>
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSelected(today)}>Today</button>
+        </div>
+      </header>
 
+      <div className="calendar-layout">
         <DragDropContext onDragEnd={onDragEnd}>
-          <div className="calendar-grid">
+          <div className="calendar-grid panel">
             {WEEKDAYS.map((name) => <div key={name} className="calendar-weekday">{name}</div>)}
             {days.map((date) => {
               const key = dayKey(date);
@@ -165,31 +169,31 @@ export default function Calendar() {
           </div>
         </DragDropContext>
 
-        <section className="calendar-agenda" aria-label="Selected day">
-          <h5>{fromKey(selected).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</h5>
-          {dayTasks.length === 0 && <p className="text-white-50">Nothing scheduled.</p>}
-          <ul className="list-unstyled">
+        <section className="panel calendar-agenda" aria-label="Selected day">
+          <h2 className="panel-title">{fromKey(selected).toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</h2>
+          {dayTasks.length === 0 && <p className="muted">Nothing scheduled.</p>}
+          <ul className="stack" style={{ gap: ".5rem" }}>
             {dayTasks.map((task) => (
               <li key={task.id} className={`calendar-row ${tone(task)}`}>
-                <button type="button" className="link-btn text-start flex-grow-1" onClick={() => setEditing(task)}>
-                  <span className="calendar-row-title">{task.title}</span>
-                  <small className="d-block text-white-50">
+                <button type="button" className="link-btn" onClick={() => setEditing(task)}>
+                  <strong className="calendar-row-title break">{task.title}</strong>
+                  <span className={`small ${isLate(task) ? "bad" : "muted"}`}>
                     {timeOf(task)} · {STATUS[task.status]}{isLate(task) ? " · Overdue" : ""}
-                  </small>
+                  </span>
                 </button>
                 <IconButton
                   label={task.status === "completed" ? `Reopen ${task.title}` : `Complete ${task.title}`}
                   onClick={() => change(task, { status: task.status === "completed" ? "todo" : "completed" })}
                 >
-                  {task.status === "completed" ? <RotateCcw size={18} /> : <Check size={18} />}
+                  {task.status === "completed" ? <RotateCcw size={17} /> : <Check size={17} />}
                 </IconButton>
               </li>
             ))}
           </ul>
-          <form className="d-flex flex-wrap gap-2" onSubmit={add}>
-            <input className="form-control calendar-title" aria-label="Task title" placeholder="Add a task on this day"
+          <form className="calendar-add" onSubmit={add}>
+            <input className="form-control" aria-label="Task title" placeholder="Add a task on this day"
               maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
-            <input type="time" className="form-control w-auto" aria-label="Task time" value={time}
+            <input type="time" className="form-control" aria-label="Task time" value={time}
               onChange={(e) => setTime(e.target.value)} />
             <button type="submit" className="btn btn-cs" disabled={adding || !title.trim()}><Plus size={18} /> Add</button>
           </form>

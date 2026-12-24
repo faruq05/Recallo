@@ -1,45 +1,37 @@
-import { useEffect } from "react";
-import gsap from "gsap";
-import ScrollTrigger from "gsap/ScrollTrigger";
-import SplitType from "split-type";
+import { useEffect, useRef } from "react";
 
-gsap.registerPlugin(ScrollTrigger);
+const TEXT = "Recallo is an intelligent, AI powered learning companion designed to revolutionize how you retain knowledge.";
 
-const AboutSection = () => {
+/** A sentence that lights up word by word as it scrolls into view. */
+export default function AboutSection() {
+  const box = useRef(null);
+
   useEffect(() => {
-    const split = new SplitType(".cool-split h2", {
-      types: "words, chars",
-    });
-
-    gsap
-      .timeline({
-        scrollTrigger: {
-          trigger: ".about",
-          start: "top 0%",
-          end: "+=105%",
-          scrub: 0.5,
-        },
-      })
-      .set(
-        split.chars,
-        {
-          duration: 0.3,
-          color: "white",
-          stagger: 0.1,
-        },
-        0.1
-      );
+    const words = [...box.current.children];
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      const { top, height } = box.current.getBoundingClientRect();
+      const start = window.innerHeight * 0.9;
+      const share = (start - top) / (start - window.innerHeight * 0.35 + height * 0.5);
+      words.forEach((word, i) => { word.style.color = share * words.length > i ? "var(--ink-strong)" : ""; });
+    };
+    const queue = () => { frame ||= requestAnimationFrame(paint); };
+    paint();
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", queue);
+      window.removeEventListener("resize", queue);
+    };
   }, []);
 
   return (
-    <section className="about_section text-center cool-split">
-      <h3 className="grad_text">About Recallo</h3>
-      <h2 className="mb-2 mt-2">
-        Recallo is an intelligent, AI powered learning companion designed to
-        revolutionize how you retain knowledge.
-      </h2>
-    </section>
+    <h2 className="about-text" aria-label={TEXT}>
+      <span ref={box} aria-hidden="true">
+        {TEXT.split(" ").map((word, i) => <span key={i} className="about-word">{word} </span>)}
+      </span>
+    </h2>
   );
-};
-
-export default AboutSection;
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronsDownUp, ChevronsUpDown, Maximize, Minus, Plus, ZoomIn, ZoomOut } from "lucide-react";
 import IconButton from "./IconButton";
+import { Meter } from "./Meter";
 import { read } from "../lib/data";
 import { foldable, formatMinutes, layout, minutesOf, NODE, stepsOf } from "../lib/mindmap";
 import { supabase } from "../lib/supabase";
@@ -138,9 +139,7 @@ export default function MindMap({ map, onChange, onAsk }) {
     <div className="mindmap">
       <div className="mindmap-bar">
         <div className="mindmap-progress">
-          <div className="progress" role="progressbar" aria-label="Plan progress" aria-valuenow={percent} aria-valuemin="0" aria-valuemax="100">
-            <div className="progress-bar" style={{ width: `${percent}%` }} />
-          </div>
+          <Meter value={percent} label="Plan progress" />
           <span className="small text-nowrap">{done.size} of {map.step_count} steps done</span>
         </div>
         <div className="d-flex">
@@ -202,20 +201,20 @@ export default function MindMap({ map, onChange, onAsk }) {
         {selected ? (
           <>
             <h5 className="mb-1 text-break">{selected.title}</h5>
-            {minutes > 0 && <p className="small text-white-50 mb-1">About {formatMinutes(minutes)}</p>}
+            {minutes > 0 && <p className="small muted mb-1">About {formatMinutes(minutes)}</p>}
             {selected.note && <p className="mb-2 pre-wrap text-break">{selected.note}</p>}
             <div className="d-flex flex-wrap gap-2">
               <button type="button" className="btn btn-sm btn-answer" disabled={saving} onClick={() => toggleDone(selected)}>
                 {isDone(selected) ? "Mark as not done" : selected.children.length ? "Mark all as done" : "Mark as done"}
               </button>
-              <button type="button" className="btn btn-sm btn-outline-light"
+              <button type="button" className="btn btn-sm btn-ghost"
                 onClick={() => onAsk(`Teach me about "${selected.title}"${selected.id ? ` as part of "${map.title}"` : ""}.`)}>
                 Ask Recallo about this
               </button>
             </div>
           </>
         ) : (
-          <p className="mb-0 text-white-50">Choose a box to see what to do and tick it off. Drag to move around the map.</p>
+          <p className="mb-0 muted">Choose a box to see what to do and tick it off. Drag to move around the map.</p>
         )}
       </div>
     </div>
