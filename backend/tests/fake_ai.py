@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 counter = itertools.count(1)
 requests_seen: list = []
+keys_seen = []
 videos: dict = {}
 # Models that answer with a quota error, for trying out the fallback.
 # From the command line: python tests/fake_ai.py 8099 openai/gpt-oss-120b
@@ -115,7 +116,16 @@ def answer(body: dict) -> str:
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
-        """A stand-in for the YouTube search API."""
+        """Stand-ins for the providers' model lists and the YouTube search API."""
+        path = urlparse(self.path).path
+        if path in ("/models", "/key"):
+            if self._rejected():
+                return
+            names = ["fake/model-a", "fake/model-b"]
+            self._reply(200, {"data": {"limit_remaining": 4.5}} if path == "/key" else {
+                "data": [{"id": n} for n in names],
+                "models": [{"name": "models/gemini-fake", "supportedGenerationMethods": ["generateContent"]}]})
+            return
         query = parse_qs(urlparse(self.path).query)
         requests_seen.append(query)
         if query["key"] == ["spent"]:
@@ -136,9 +146,30 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _reply(self, status, value, headers=()):
+        data = json.dumps(value).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        for name, text in headers:
+            self.send_header(name, text)
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _rejected(self):
+        """Keys that start with "bad" are refused."""
+        key = self.headers.get("x-goog-api-key") or self.headers.get("Authorization", "").removeprefix("Bearer ")
+        keys_seen.append(key)
+        if key.startswith("bad"):
+            self._reply(401, {"error": {"message": "Invalid API Key", "code": "invalid_api_key"}})
+        return key.startswith("bad")
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         requests_seen.append(body)
+        if self._rejected():
+            return
+        limits = []
         gemini = re.search(r"/models/([^/:]+):generateContent$", self.path)
         model = gemini.group(1) if gemini else body.get("model")
         if model in limited:
@@ -155,17 +186,15 @@ class Handler(BaseHTTPRequestHandler):
             messages += [{"role": "assistant" if c["role"] == "model" else "user",
                           "content": c["parts"][0]["text"]} for c in body["contents"]]
             text = answer({"messages": messages})
-            reply = {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+            reply = {"candidates": [{"content": {"parts": [{"text": text}]}}],
+                     "usageMetadata": {"promptTokenCount": 100, "candidatesTokenCount": 20, "thoughtsTokenCount": 5}}
         elif self.path.endswith("/chat/completions"):
-            reply = {"choices": [{"message": {"role": "assistant", "content": answer(body)}}]}
+            reply = {"choices": [{"message": {"role": "assistant", "content": answer(body)}}],
+                     "usage": {"prompt_tokens": 1000, "completion_tokens": 200}}
+            limits = [("x-ratelimit-limit-requests", "100"), ("x-ratelimit-remaining-requests", "60")]
         else:
             reply = {"embeddings": [{"values": embed(r["content"]["parts"][0]["text"])} for r in body["requests"]]}
-        data = json.dumps(reply).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        self._reply(200, reply, limits)
 
     def log_message(self, *args):
         pass

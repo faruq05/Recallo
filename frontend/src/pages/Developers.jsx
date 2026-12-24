@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronDown, ShieldCheck } from "lucide-react";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
 import RecalloVisual3D from "../components/RecalloVisual3D";
@@ -98,6 +99,17 @@ export default function Developers() {
               </p>
             </div>
             <img src={sir} alt="Mr. Nabil Bin Hannan" width="4800" height="3600" loading="lazy" />
+          </div>
+        </section>
+
+        <section className="site-wide" style={{ paddingBottom: "4rem" }}>
+          <div className="panel admin-door">
+            <span className="icon-tile"><ShieldCheck size={24} /></span>
+            <div>
+              <h2>Are you the admin?</h2>
+              <p className="muted">Manage AI providers, limits and students in the admin panel.</p>
+            </div>
+            <Link to="/admin" className="btn btn-ghost">Login as Admin</Link>
           </div>
         </section>
       </main>

@@ -36,7 +36,7 @@ const GithubMark = () => (
 export default function SignIn() {
   const { loading, user, recovering } = useAuth();
   const [params] = useSearchParams();
-  const [chosen, setChosen] = useState(linkError ? "forgot" : params.get("view") === "sign_up" ? "sign_up" : "sign_in");
+  const [chosen, setChosen] = useState(linkError || params.get("view") === "forgot" ? "forgot" : params.get("view") === "sign_up" ? "sign_up" : "sign_in");
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);

@@ -17,7 +17,11 @@ jobs:
         with:
           version: latest
       - name: Start a local database
-        run: supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
+        # Linux hands ports in this range to outgoing connections, so one of them can be taken by a
+        # download just before Supabase needs it.
+        run: |
+          sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+          supabase start -x studio,imgproxy,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Run tests
         working-directory: backend
         run: |

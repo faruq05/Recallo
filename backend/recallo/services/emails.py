@@ -26,3 +26,12 @@ def review_reminder(name, topics, app_url):
     items = "".join(f"<li>{escape(t)}</li>" for t in topics)
     body = f"<p>Hello {escape(name or 'there')},</p><p>These topics are due for review:</p><ul>{items}</ul>"
     return "Time to review", _wrap("Time to review", body, f"{app_url}/studymetrics", "Review now")
+
+
+def admin_invite(name, inviter, role, app_url):
+    body = (
+        f"<p>Hello {escape(name)},</p>"
+        f"<p>{escape(inviter)} added you to the Recallo admin panel as {escape(role)}. Ask them for your first "
+        "password. You will choose your own when you sign in.</p>"
+    )
+    return "You are now a Recallo admin", _wrap("Welcome to the admin panel", body, f"{app_url}/admin", "Open the admin panel")

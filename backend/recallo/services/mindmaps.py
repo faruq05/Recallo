@@ -79,7 +79,7 @@ def create_mind_map(app, user_id: str, prompt: str, file_id: str | None) -> dict
         material, partial = pick_material(text)
         request += f"\n\nStudy material from {file_name}:\n\n{material}"
 
-    reply = app.llm.ask_json(SYSTEM, request, max_tokens=3500)
+    reply = app.llm.ask_json(SYSTEM, request, max_tokens=3500, feature="mindmaps")
     branches, steps = build_branches(reply.get("nodes"))
     title = reply.get("title")
     title = title.strip()[:200] if isinstance(title, str) else ""

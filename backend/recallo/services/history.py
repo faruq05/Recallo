@@ -67,7 +67,8 @@ def make_flashcards(app, user_id: str, attempt_id: str) -> list:
         'Reply with JSON: {"flashcards": [{"core_concept": "...", "key_theory": "clear explanation", '
         '"common_mistake": "only when the student answered wrongly, otherwise omit"}]}. '
         "Write one card per distinct concept, at most 10.",
-        f"Study material:\n{(topic[0]['merged_content'] if topic else '')[:5000]}\n\n" + "\n\n".join(lines))
+        f"Study material:\n{(topic[0]['merged_content'] if topic else '')[:5000]}\n\n" + "\n\n".join(lines),
+        feature="flashcards")
     cards = [
         {"core_concept": str(c["core_concept"]).strip(), "key_theory": str(c["key_theory"]).strip(),
          "common_mistake": str(c.get("common_mistake") or "").strip() or None}

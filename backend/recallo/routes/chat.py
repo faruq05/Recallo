@@ -32,7 +32,7 @@ def send_message():
         if type(node_id) is not int:
             raise ApiError("Choose a box on the mind map first.")
     conversation_id = body.get("conversation_id")
-    use_ai(user)
+    use_ai(user, feature="documents" if mode == "document" else "chat")
     return jsonify(chat.reply(
         services(), user_id=user.id if user else None, message=message, mode=mode,
         conversation_id=as_uuid(conversation_id, "conversation") if conversation_id and user else None,
@@ -92,7 +92,7 @@ def list_documents():
 @login_required
 def upload_document():
     name, data = read_pdf_upload()
-    use_ai(g.user)
+    use_ai(g.user, feature="documents")
     return jsonify(documents.save_document(services(), g.user.id, name, data)), 201
 
 
