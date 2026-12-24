@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
 import IconButton from "./IconButton";
+import StudyMaterials from "./StudyMaterials";
 import { read } from "../lib/data";
 import { supabase } from "../lib/supabase";
 import { useFeedback } from "../context/FeedbackContext";
@@ -72,6 +73,7 @@ export default function TopicCard({ topic, badge, date, onRenamed, onDeleted, ch
           Topic Summary {showSummary ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
         {showSummary && <div className="card-topic-summary small mt-2">{topic.topic_summary || "No summary available."}</div>}
+        <StudyMaterials topic={topic} />
         <div className="mt-auto pt-3">{children}</div>
       </div>
     </div>
