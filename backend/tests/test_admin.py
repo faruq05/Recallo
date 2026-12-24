@@ -175,7 +175,7 @@ def test_a_students_email_cannot_become_an_admin_and_admins_are_not_students(mas
 
 def test_keys_are_encrypted_used_and_never_sent_back(client, master, db):
     groq = provider(master, "groq")
-    secret = "gsk_a-new-working-key-0001"
+    secret = "-".join(["gsk_made", "up", "for", "this", "test", "0001"])
     key = master.call("POST", "/keys", {"provider_id": groq["id"], "name": "Main", "key": secret}, 201)
     row = db.table("ai_keys").select("*").eq("id", key["id"]).execute().data[0]
     assert secret not in json.dumps(row)
@@ -193,10 +193,10 @@ def test_keys_are_encrypted_used_and_never_sent_back(client, master, db):
     shown = provider(master, "groq")["keys"]
     assert [k["hint"] for k in shown] == ["gsk_••••0001", "••••"]
 
-    master.call("PUT", f"/keys/{key['id']}", {"key": "gsk_a-new-working-key-0002"})
+    master.call("PUT", f"/keys/{key['id']}", {"key": "gsk_made-up-for-this-test-0002"})
     fake_ai.keys_seen.clear()
     chat(client)
-    assert fake_ai.keys_seen == ["gsk_a-new-working-key-0002"]
+    assert fake_ai.keys_seen == ["gsk_made-up-for-this-test-0002"]
     master.call("PUT", f"/keys/{key['id']}", {"enabled": False})
     fake_ai.keys_seen.clear()
     chat(client)
