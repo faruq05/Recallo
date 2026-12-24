@@ -3,7 +3,7 @@ from flask import Blueprint, g, jsonify
 
 from ..auth import current_user, login_required
 from ..errors import ApiError
-from ..services import chat, documents
+from ..services import chat, documents, library
 from ..services.limits import use_ai
 from ..web import as_uuid, json_body, read_pdf_upload, services
 
@@ -91,6 +91,8 @@ def upload_document():
 @bp.delete("/documents/<uuid:file_id>")
 @login_required
 def delete_document(file_id):
-    services().db.table("files").delete().eq("id", str(file_id)).eq("user_id", g.user.id) \
-        .eq("kind", "chat").execute()
+    deleted = services().db.table("files").delete().eq("id", str(file_id)).eq("user_id", g.user.id) \
+        .eq("kind", "chat").execute().data
+    if deleted:
+        library.forget(services(), g.user.id, str(file_id))
     return jsonify({"message": "Document deleted."})

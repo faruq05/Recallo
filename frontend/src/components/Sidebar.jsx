@@ -1,5 +1,5 @@
 import React from "react";
-import { CalendarDays, ListTodo, FileSliders, ListTree, Network, Notebook, ChartPie, BookOpenCheck, FolderArchive, History, User, Cog  } from 'lucide-react';
+import { CalendarDays, Files, ListTodo, FileSliders, ListTree, Network, Notebook, ChartPie, BookOpenCheck, FolderArchive, History, User, Cog  } from 'lucide-react';
 import recalloLogo from "../assets/recallo.png";
 import { Link, useLocation } from "react-router-dom";
 import { EqualApproximately } from "lucide-react";
@@ -11,6 +11,7 @@ const menuItems = [
   // { icon: <FileSliders />, label: "Your Resources", path: "/resource" },
   { icon: <ListTree />, label: "Create Topics", path: "/topics" },
   { icon: <Network />, label: "Mind Maps", path: "/mindmaps" },
+  { icon: <Files />, label: "PDF Library", path: "/library" },
   { icon: <Notebook />, label: "Study Metrics", path: "/studymetrics" },
   { icon: <ChartPie />, label: "Progress", path: "/progress" },
   { icon: <BookOpenCheck />, label: "Exams", path: "/exam" },
