@@ -43,10 +43,13 @@
 .steps p { color: var(--muted); }
 
 .about-word { color: var(--line); transition: color 200ms; }
-.about-text { max-width: 22ch; max-width: 900px; font-size: clamp(1.6rem, 1rem + 2.6vw, 2.75rem) !important; font-weight: 700; line-height: 1.25; }
-.about-grid { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); margin-top: 3rem; }
-.about-grid p { font-size: 1.125rem; line-height: 1.7; }
-.about-grid img, .feature-row img { width: 100%; height: auto; border-radius: var(--r-xl); }
+.about-text { font-size: clamp(1.5rem, 1rem + 1.5vw, 2.25rem) !important; font-weight: 700; line-height: 1.3; }
+.about-flex { display: flex; align-items: center; gap: clamp(1.5rem, 5vw, 4rem); }
+.about-flex > div { flex: 1 1 0; min-width: 0; }
+.about-copy { display: grid; gap: 1.5rem; }
+.about-copy p { font-size: 1.0625rem; line-height: 1.7; }
+.about-media img { display: block; width: 100%; height: auto; border-radius: var(--r-xl); }
+.feature-row img { width: 100%; height: auto; border-radius: var(--r-xl); }
 
 .feature-row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(1.5rem, 5vw, 4rem); padding-block: clamp(1.75rem, 4vw, 3.25rem); }
 .feature-row:nth-child(even) > :first-child { order: 2; }
@@ -96,7 +99,9 @@
 .lost-code img { width: .82em; height: auto; animation: spin 9s linear infinite; }
 
 @media (max-width: 899px) {
-  .hero-grid, .about-grid, .mentor, .feature-row { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid, .mentor, .feature-row { grid-template-columns: minmax(0, 1fr); }
+  .about-flex { flex-direction: column; align-items: stretch; }
+  .about-flex > div { flex-basis: auto; }
   .feature-row:nth-child(even) > :first-child { order: 0; }
   .bento > *, .bento > .wide { grid-column: span 3; }
   .steps { grid-template-columns: 1fr 1fr; }
@@ -123,3 +128,24 @@
 }
 /* Very narrow phones: the page's own buttons already lead into the app. */
 @media (max-width: 339px) { .site-header .btn { display: none; } }
+
+/* Home page: soft gold light that drifts behind everything. Only transforms move, so it stays cheap. */
+.home { position: relative; isolation: isolate; }
+.home::before, .home::after { content: ""; position: fixed; inset: -30vmax; z-index: -1; pointer-events: none; will-change: transform; }
+.home::before {
+  background:
+    radial-gradient(32% 30% at 25% 30%, var(--drift-1), transparent 70%),
+    radial-gradient(28% 32% at 72% 68%, var(--drift-2), transparent 70%);
+  animation: drift-a 18s ease-in-out infinite alternate;
+}
+.home::after {
+  background:
+    radial-gradient(26% 28% at 70% 24%, var(--drift-3), transparent 70%),
+    radial-gradient(30% 26% at 30% 74%, var(--drift-1), transparent 70%);
+  animation: drift-b 24s ease-in-out infinite alternate;
+}
+.home { --drift-1: #edb43742; --drift-2: #e4780036; --drift-3: #ffd97329; }
+[data-theme="light"] .home { --drift-1: #edb43755; --drift-2: #ff9d2e33; --drift-3: #ffd97355; }
+@keyframes drift-a { from { transform: translate3d(-10vmax, -6vmax, 0) rotate(0deg); } to { transform: translate3d(12vmax, 8vmax, 0) rotate(24deg) scale(1.15); } }
+@keyframes drift-b { from { transform: translate3d(10vmax, 6vmax, 0) scale(1.1); } to { transform: translate3d(-12vmax, -8vmax, 0) rotate(-28deg); } }
+@media (prefers-reduced-motion: reduce) { .home::before, .home::after { animation: none; } }

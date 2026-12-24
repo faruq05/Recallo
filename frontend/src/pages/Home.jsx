@@ -29,7 +29,7 @@ export default function Home() {
   useEffect(() => { if (hash) document.getElementById(hash.slice(1))?.scrollIntoView(); }, [hash]);
 
   return (
-    <div className="site">
+    <div className="site home">
       <Header />
       <main>
         <section className="hero">
@@ -54,16 +54,20 @@ export default function Home() {
         </section>
 
         <section className="site-wide section" id="about">
-          <AboutSection />
-          <div className="about-grid">
-            <p>
-              Leveraging advanced spaced repetition and adaptive memory techniques, Recallo helps students and lifelong learners
-              identify <strong className="accent">what topics they struggle with</strong> and provides personalized, interactive
-              reminders whether through quizzes, visuals, or bite sized notes. Say goodbye to cramming and guesswork. Recallo makes
-              your study sessions smarter, more focused, and less stressful by ensuring you{" "}
-              <strong className="accent">review the right material at the right time.</strong>
-            </p>
-            <img src={banner} alt="Recallo running on a phone" width="4200" height="3150" loading="lazy" />
+          <div className="about-flex">
+            <div className="about-copy">
+              <AboutSection />
+              <p>
+                Leveraging advanced spaced repetition and adaptive memory techniques, Recallo helps students and lifelong learners
+                identify <strong className="accent">what topics they struggle with</strong> and provides personalized, interactive
+                reminders whether through quizzes, visuals, or bite sized notes. Say goodbye to cramming and guesswork. Recallo makes
+                your study sessions smarter, more focused, and less stressful by ensuring you{" "}
+                <strong className="accent">review the right material at the right time.</strong>
+              </p>
+            </div>
+            <div className="about-media">
+              <img src={banner} alt="Recallo running on a phone" width="4200" height="3150" loading="lazy" />
+            </div>
           </div>
         </section>
 
