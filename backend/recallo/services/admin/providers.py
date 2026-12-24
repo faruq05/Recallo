@@ -58,6 +58,12 @@ def health(row: dict, provider: Provider, seen: dict, used: dict | None, key_cha
     return {"state": "ok", "text": "Working"} if good else {"state": "unused", "text": "Not used yet"}
 
 
+def _route(data: dict, feature: str) -> list:
+    """The models chosen for a feature, without ones that were deleted since."""
+    known = {row["id"] for row in data["models"]}
+    return [model_id for model_id in data["routes"].get(feature, []) if model_id in known]
+
+
 def overview(app) -> dict:
     """Everything the provider, key and model pages show. Encrypted keys are left out here."""
     data = app.catalog.raw()
@@ -95,7 +101,7 @@ def overview(app) -> dict:
         })
     return {
         "providers": providers,
-        "features": [{"key": key, "label": feature.label, "model_ids": data["routes"].get(key, []),
+        "features": [{"key": key, "label": feature.label, "model_ids": _route(data, key),
                       "now": [{"id": m.id, "name": m.name, "provider": m.provider.name} for m in catalog.chain(key)]}
                      for key, feature in FEATURES.items()],
         "settings": {"auto_fallback": catalog.settings.auto_fallback, "paid_models": catalog.settings.paid_models},
@@ -216,12 +222,12 @@ def _reach(provider: Provider, key: str) -> dict:
 def _why(error: ai.ModelFailed) -> tuple:
     """(status, message) for a failed test."""
     if error.status in (401, 403):
-        return "rejected", "The provider rejected this API key."
+        return "rejected", "The provider rejected this API key"
     if error.status == 429:
-        return "limited", "The key works, but its limit is used up for now."
+        return "limited", "The key works, but its limit is used up for now"
     if error.status == 0:
-        return "error", "The provider could not be reached."
-    return "error", error.text or f"The provider answered with error {error.status}."
+        return "error", "The provider could not be reached"
+    return "error", error.text or f"The provider answered with error {error.status}"
 
 
 def test_provider(app, actor: dict, provider_id: str) -> dict:
@@ -372,7 +378,7 @@ def test_model(app, actor: dict, model_id: str) -> dict:
         reply = ai.ask_model(model, model.provider.keys[0].secret, [{"role": "user", "content": "Reply with the word ready."}],
                              max_tokens=300, timeout=30)
         tokens_in, tokens_out, quota = reply.tokens_in, reply.tokens_out, reply.quota
-        status, message = ("ok", "The model answered.") if reply.text.strip() else ("error", "The model sent an empty answer.")
+        status, message = ("ok", "The model answered") if reply.text.strip() else ("error", "The model sent an empty answer")
     except ai.ModelFailed as error:
         status, message = _why(error)
         http, quota = error.status, error.quota
@@ -404,7 +410,7 @@ def save_routing(app, actor: dict, body: dict) -> None:
             if not isinstance(ids, list) or any(not isinstance(i, str) or i not in models for i in ids) \
                     or len(set(ids)) != len(ids):
                 raise ApiError("The list of models has changed. Reload the page and try again.", 409)
-            if ids != data["routes"].get(feature, []):
+            if ids != _route(data, feature):
                 app.db.table("ai_routes").upsert({"feature": feature, "model_ids": ids}).execute()
                 activity.record(app, actor, "models", f"Changed the models for {FEATURES[feature].label}",
                                 ", then ".join(models[i] for i in ids) or "Provider order")

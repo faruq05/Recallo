@@ -104,10 +104,10 @@ def test_unreadable_ai_json_is_asked_for_again(monkeypatch):
     replies = [bad, good]
     monkeypatch.setattr(ai.requests, "post", lambda *args, **kwargs: replies.pop(0))
     model = ai.ChatModel(CatalogStore(Settings("http://db", "k", "k", "k")), Meter())
-    assert model.ask_json("system", "prompt") == {"a": 1}
+    assert model.ask_json("system", "prompt", feature="exams") == {"a": 1}
     replies[:] = [bad] * 3
     with pytest.raises(ApiError) as error:
-        model.ask_json("system", "prompt")
+        model.ask_json("system", "prompt", feature="exams")
     assert error.value.status == 502 and not replies
 
 

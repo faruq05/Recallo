@@ -239,7 +239,9 @@ def test_a_new_provider_and_model_can_answer_a_feature(client, master, alice, ai
     master.call("PUT", f"/providers/{made['id']}", {"base_url": f"{ai_url}/v1"})
     assert next(p for p in master.call("GET", "/providers")["providers"] if p["id"] == made["id"])["keys"] == []
     master.call("DELETE", f"/providers/{made['id']}")
-    assert model not in [m["id"] for f in master.call("GET", "/providers")["features"] for m in f["now"]]
+    left = {f["key"]: f["model_ids"] for f in master.call("GET", "/providers")["features"]}
+    assert left["chat"] == old
+    master.call("PUT", "/routing", {"routes": left})  # a deleted model does not block later changes
     master.call("DELETE", f"/providers/{provider(master, 'groq')['id']}", status=400)
 
 

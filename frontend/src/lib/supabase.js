@@ -15,3 +15,6 @@ export const linkError = new URLSearchParams(window.location.hash.slice(1)).get(
   ? "That email link has expired or was already used. Enter your email to get a new one." : "";
 
 export const supabase = missingSettings.length ? null : createClient(url, key);
+
+/** The admin panel keeps a login of its own, so it never signs anyone in or out of the student app. */
+export const createAdminClient = () => createClient(url, key, { auth: { storageKey: "recallo-admin", detectSessionInUrl: false } });
