@@ -14,4 +14,5 @@ jobs:
       - env:
           API: ${{ vars.RECALLO_API_URL }}
           SECRET: ${{ secrets.RECALLO_CRON_SECRET }}
-        run: curl --fail --silent --show-error --retry 5 --retry-delay 30 --retry-all-errors -X POST -H "Authorization: Bearer $SECRET" "$API/api/tasks/reminders"
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 30 --retry-all-errors -X POST -H "Authorization: Bearer $SECRET" "$API/api/tasks/reminders"
