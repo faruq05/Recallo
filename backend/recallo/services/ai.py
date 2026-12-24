@@ -1,0 +1,110 @@
+"""Thin clients for Groq (text) and Gemini (embeddings)."""
+import json
+import logging
+import math
+import time
+
+import requests
+
+from ..errors import ApiError
+
+log = logging.getLogger(__name__)
+BUSY = "The AI service is busy or has reached its free limit. Please try again in a minute."
+
+
+def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: int = 3) -> dict:
+    for attempt in range(1, attempts + 1):
+        try:
+            response = requests.post(url, headers=headers, json=payload, timeout=timeout)
+        except requests.RequestException as error:
+            log.warning("AI request failed: %s", type(error).__name__)
+            response = None
+        if response is not None and response.ok:
+            return response.json()
+        status = response.status_code if response is not None else 0
+        retryable = status == 0 or status == 429 or status >= 500
+        if not retryable or attempt == attempts:
+            log.error("AI request gave up with status %s", status)
+            raise ApiError(BUSY, 503)
+        try:
+            wait = float(response.headers.get("retry-after", "")) if response is not None else 2 ** attempt
+        except ValueError:
+            wait = 2 ** attempt
+        if wait > 20:
+            raise ApiError(BUSY, 503)
+        time.sleep(wait)
+    raise ApiError(BUSY, 503)
+
+
+class ChatModel:
+    def __init__(self, settings):
+        self.url = f"{settings.groq_base_url}/chat/completions"
+        self.headers = {"Authorization": f"Bearer {settings.groq_api_key}"}
+        self.model = settings.groq_model
+
+    def complete(self, messages: list, *, json_mode: bool = False, max_tokens: int = 2048) -> str:
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": 0.3,
+            "max_completion_tokens": max_tokens,
+        }
+        if "gpt-oss" in self.model:
+            payload["reasoning_effort"] = "low"
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        data = _post(self.url, self.headers, payload)
+        text = (data["choices"][0]["message"].get("content") or "").strip()
+        if not text:
+            raise ApiError("The AI returned an empty answer. Please try again.", 502)
+        return text
+
+    def ask(self, prompt: str, **kwargs) -> str:
+        return self.complete([{"role": "user", "content": prompt}], **kwargs)
+
+    def ask_json(self, system: str, prompt: str, *, max_tokens: int = 4096) -> dict:
+        """Ask for a JSON object, retrying once if the reply cannot be read."""
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+        for _ in range(2):
+            text = self.complete(messages, json_mode=True, max_tokens=max_tokens)
+            try:
+                value = json.loads(text)
+                if isinstance(value, dict):
+                    return value
+            except json.JSONDecodeError:
+                log.warning("AI reply was not valid JSON")
+        raise ApiError("The AI reply could not be read. Please try again.", 502)
+
+
+class Embedder:
+    DIMENSIONS = 768
+    BATCH = 100
+
+    def __init__(self, settings):
+        self.model = settings.embedding_model
+        self.url = f"{settings.gemini_base_url}/models/{self.model}:batchEmbedContents"
+        self.headers = {"x-goog-api-key": settings.gemini_api_key}
+
+    def embed(self, texts: list, task: str = "RETRIEVAL_DOCUMENT") -> list:
+        vectors = []
+        for start in range(0, len(texts), self.BATCH):
+            payload = {"requests": [
+                {
+                    "model": f"models/{self.model}",
+                    "content": {"parts": [{"text": text}]},
+                    "taskType": task,
+                    "outputDimensionality": self.DIMENSIONS,
+                }
+                for text in texts[start:start + self.BATCH]
+            ]}
+            data = _post(self.url, self.headers, payload)
+            vectors.extend(_normalise(item["values"]) for item in data["embeddings"])
+        return vectors
+
+    def embed_query(self, text: str) -> list:
+        return self.embed([text], "RETRIEVAL_QUERY")[0]
+
+
+def _normalise(vector: list) -> list:
+    length = math.sqrt(sum(v * v for v in vector)) or 1.0
+    return [v / length for v in vector]
