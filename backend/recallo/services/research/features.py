@@ -173,7 +173,8 @@ def gaps(app, container, sources, papers, options) -> dict:
         RULES + '{"summary": "", "gaps": [{"title": "", "evidence_type": "supported or speculative", '
         + ", ".join(f'"{f}": ""' for f in fields) +
         ', "strength": "Strong, Moderate or Weak", "difficulty": "Beginner, Intermediate or Advanced"}]} '
-        'Give 3 to 5 gaps, each field under 45 words. A gap is "supported" only when the evidence field '
+        'Give 3 to 5 gaps, each field under 45 words. Say where the papers disagree, and before saying that a '
+        'paper lacks something, check all of its notes. Write in plain words, not field names. A gap is "supported" only when the evidence field '
         "cites findings or limitations from the notes; an idea of your own is \"speculative\".",
         f"{project(container, options)}\n\nPAPER NOTES\n{paper_notes.digest(sources, papers, 9000)}",
         max_tokens=3800)

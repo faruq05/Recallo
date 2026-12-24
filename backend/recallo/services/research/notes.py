@@ -37,7 +37,7 @@ SYSTEM = (
     '{"title": "", "authors": "", "year": null, ' +
     ", ".join(f'"{name}": [{{"text": "", "page": 1}}]' for name in KEYS) +
     '}. Each "text" is one short sentence (at most 30 words) and "page" is the number in the [Page N] '
-    "marker it came from. At most 3 entries per field. research_gap is what the paper says is still "
+    "marker it came from, never a section or figure number. At most 3 entries per field. research_gap is what the paper says is still "
     "missing or unsolved. Give title, authors and year only if they are printed in this part.")
 
 
@@ -61,6 +61,22 @@ def chunks(pages: list) -> tuple:
     # Keep the start and the end, and spread the rest evenly in between.
     step = (len(grouped) - 1) / (MAX_CHUNKS - 1)
     return [grouped[round(i * step)] for i in range(MAX_CHUNKS)], True
+
+
+def _words(text: str) -> set:
+    return set(re.findall(r"[a-z0-9]{4,}", text.lower()))
+
+
+def find_page(sentence: str, chunk: list):
+    """The page a finding came from, judged by shared words, or None when no page clearly holds it."""
+    wanted = _words(sentence)
+    scores = {}
+    for number, part in chunk:
+        scores[number] = max(scores.get(number, 0), len(wanted & _words(part)))
+    best = sorted(scores.items(), key=lambda item: -item[1])
+    if not best or best[0][1] < max(3, len(wanted) // 2) or (len(best) > 1 and best[1][1] == best[0][1]):
+        return None
+    return best[0][0]
 
 
 def extract(app, chunk: list) -> dict:
@@ -90,7 +106,7 @@ def extract(app, chunk: list) -> dict:
                 page = int(item.get("page"))
             except (TypeError, ValueError):
                 page = None
-            entries.append({"text": sentence, "page": page if page in allowed else None})
+            entries.append({"text": sentence, "page": page if page in allowed else find_page(sentence, chunk)})
         notes[key] = entries
     return notes
 
@@ -126,10 +142,10 @@ def digest(sources: list, papers: dict, budget: int = 11_000) -> str:
         lines, used = [head], len(head)
         # One entry of every field first, then second entries, so trimming never drops whole fields.
         for depth in range(6):
-            for key in KEYS:
+            for key, label, _ in FIELDS:
                 if depth < len(notes[key]):
                     entry = notes[key][depth]
-                    line = f"- {key}: {entry['text']} {cite(source['n'], entry['page'])}"
+                    line = f"- {label}: {entry['text']} {cite(source['n'], entry['page'])}"
                     if used + len(line) <= share:
                         lines.append(line)
                         used += len(line) + 1

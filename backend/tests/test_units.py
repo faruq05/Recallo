@@ -123,3 +123,12 @@ def test_a_rejected_api_key_is_not_reported_as_busy(monkeypatch):
     with pytest.raises(ApiError) as error:
         ai._post("http://x", {}, {})
     assert "API key" in error.value.message
+
+
+def test_a_wrong_page_number_is_replaced_by_the_page_that_holds_the_finding():
+    from recallo.services.research.notes import find_page
+
+    chunk = [(1, "Introduction to adaptive quizzes in online courses."),
+             (3, "Limitations: the study covered a single university course over eight weeks.")]
+    assert find_page("The study covered a single university course.", chunk) == 3
+    assert find_page("Entirely unrelated statement about volcanoes erupting.", chunk) is None
