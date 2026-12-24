@@ -34,6 +34,9 @@ services:
         generateValue: true
       - key: TRUSTED_PROXIES
         value: "1"
+      # Optional: a free YouTube Data API v3 key shows real videos under each topic.
+      - key: YOUTUBE_API_KEY
+        sync: false
       # Optional email through https://www.brevo.com (Render's free plan blocks SMTP).
       - key: BREVO_API_KEY
         sync: false

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
-import { ArrowRight, Check, Copy, FileText, Pencil } from "lucide-react";
+import { ArrowRight, Check, Copy, FileText, Pencil, Pin } from "lucide-react";
 import ChatInput from "../components/ChatInput";
 import IconButton from "../components/IconButton";
 import MindMap from "../components/MindMap";
+import { PinsPanel, SelectionPin } from "../components/Pins";
+import { findRange } from "../lib/highlight";
 import RecalloVisual3D from "../components/RecalloVisual3D";
 import { api, uploadPdf } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -65,6 +67,9 @@ export default function Chat() {
   const [mode, setMode] = useState(opened?.mode ?? "chat");
   const [documents, setDocuments] = useState([]);
   const [fileId, setFileId] = useState("");
+  const [showPins, setShowPins] = useState(false);
+  // The pin being opened, until its message is on screen.
+  const [jump, setJump] = useState(null);
   const controller = useRef(null);
   const scroller = useRef(null);
   // The conversation whose messages are already on screen.
@@ -81,7 +86,10 @@ export default function Chat() {
     api(`/conversations/${conversationId}/logs`)
       .then((logs) => {
         if (shownId.current !== conversationId) return;
-        setMessages(logs.flatMap((l) => [message("user", l.user_message), message("ai", l.response_message)]));
+        setMessages(logs.flatMap((l) => [
+          message("user", l.user_message, { logId: l.message_id }),
+          message("ai", l.response_message, { logId: l.message_id }),
+        ]));
       })
       .catch((error) => {
         notify(error.message, "danger");
@@ -96,8 +104,33 @@ export default function Chat() {
   }, [user, authLoading]);
 
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    if (scroller.current && !jump) scroller.current.scrollTop = scroller.current.scrollHeight;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- finishing a jump must not scroll away from it
   }, [messages, loading]);
+
+  useEffect(() => {
+    if (!jump) return;
+    const found = scroller.current?.querySelector(
+      `[data-pin-message="${CSS.escape(jump.message_id)}"][data-pin-role="${jump.role}"]`);
+    if (!found) return;
+    const range = findRange(found, jump.text);
+    // Browsers without custom highlights still outline the message.
+    if (range && window.Highlight) CSS.highlights.set("pinned", new window.Highlight(range));
+    const bubble = found.closest(".bubble-row, .answer-row");
+    (range?.startContainer.parentElement ?? bubble).scrollIntoView({ block: "center" });
+    bubble.classList.add("pin-target");
+    setJump(null);
+    setTimeout(() => {
+      bubble.classList.remove("pin-target");
+      window.CSS?.highlights?.delete("pinned");
+    }, 4000);
+  }, [jump, messages]);
+
+  const openPin = (pin) => {
+    setShowPins(false);
+    setJump(pin);
+    if (pin.conversation_id !== conversationId) navigate(`/chat/${pin.conversation_id}`);
+  };
 
   // A chosen document is enough for a mind map. Everything else needs a message.
   const canSend = !!input.trim() || (mode === "mindmap" && !!fileId);
@@ -163,7 +196,11 @@ export default function Chat() {
           history,
         },
       });
-      setMessages((list) => [...list, message("ai", reply.response)]);
+      const logId = reply.message_id;
+      setMessages((list) => [
+        ...list.map((m) => (m.id === mine.id ? { ...m, logId } : m)),
+        message("ai", reply.response, { logId }),
+      ]);
       if (reply.conversation_id) {
         if (!conversationId) {
           shownId.current = reply.conversation_id;
@@ -210,6 +247,11 @@ export default function Chat() {
 
   return (
     <div className="chat-page">
+      {user && (
+        <button type="button" className="btn btn-sm btn-ghost pins-button" onClick={() => setShowPins(true)}>
+          <Pin size={14} /> Pins
+        </button>
+      )}
       <div className="chat-scroll" ref={scroller}>
         <div className="chat-column">
           {blank && (
@@ -248,13 +290,13 @@ export default function Chat() {
           ) : m.type === "user" ? (
             <div key={m.id} className="bubble-row rise">
               <IconButton label="Edit and ask again" onClick={() => edit(m.id)}><Pencil size={15} /></IconButton>
-              <div className="bubble pre-wrap">{m.text}</div>
+              <div className="bubble pre-wrap" data-pin-message={m.logId} data-pin-role="user">{m.text}</div>
             </div>
           ) : (
             <article key={m.id} className="answer-row rise">
               <img src="/favicon.png" alt="Recallo" className="answer-mark" />
               <div className="answer-body">
-                <div className="markdown"><ReactMarkdown>{m.text}</ReactMarkdown></div>
+                <div className="markdown" data-pin-message={m.logId} data-pin-role="ai"><ReactMarkdown>{m.text}</ReactMarkdown></div>
                 {!m.note && <CopyButton text={m.text} />}
               </div>
             </article>
@@ -295,6 +337,12 @@ export default function Chat() {
           )}
         </ChatInput>
         <p className="small muted text-center">Recallo can make mistakes. Check important facts.</p>
+        {user && (
+          <>
+            <SelectionPin />
+            <PinsPanel show={showPins} onClose={() => setShowPins(false)} onOpen={openPin} />
+          </>
+        )}
       </div>
     </div>
   );

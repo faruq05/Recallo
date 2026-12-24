@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Trash2 } from "lucide-react";
 import EditableTitle from "./EditableTitle";
 import IconButton from "./IconButton";
+import StudyMaterials from "./StudyMaterials";
 import { useTopicActions } from "../lib/useTopicActions";
 
 const TONES = { Weak: "bad", Ongoing: "gold", Completed: "good", Strong: "good" };
@@ -25,6 +26,7 @@ export default function TopicCard({ topic, badge, date, onRenamed, onDeleted, ch
         </IconButton>
       </div>
       <p className="clamp muted">{topic.topic_summary || "No summary available."}</p>
+      <StudyMaterials topic={topic} />
       <div className="topic-card-foot">{children}</div>
     </article>
   );

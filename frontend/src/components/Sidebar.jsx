@@ -1,6 +1,6 @@
 import { NavLink, Link, useLocation } from "react-router-dom";
 import {
-  BookOpen, ChartNoAxesCombined, CircleCheckBig, FolderArchive, GalleryHorizontalEnd, ListTodo, MessageCircle, Network,
+  BookOpen, CalendarDays, ChartNoAxesCombined, CircleCheckBig, Files, FolderArchive, GalleryHorizontalEnd, ListTodo, MessageCircle, Network,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, Timer, TrendingUp,
 } from "lucide-react";
 import Brand from "./Brand";
@@ -19,6 +19,8 @@ const menuItems = [
   { icon: ChartNoAxesCombined, label: "Study Metrics", path: "/studymetrics" },
   { icon: TrendingUp, label: "Progress", path: "/progress" },
   { icon: ListTodo, label: "To-do Board", path: "/todo" },
+  { icon: CalendarDays, label: "Calendar", path: "/calendar" },
+  { icon: Files, label: "PDF Library", path: "/library" },
   { icon: FolderArchive, label: "Archive", path: "/archive" },
   { icon: Settings, label: "Settings", path: "/settings" },
 ];

@@ -2,6 +2,7 @@
 import hashlib
 
 from ..errors import ApiError
+from . import library
 from .pdf import extract_text, split_text
 
 MAX_TOPICS = 12
@@ -73,6 +74,7 @@ def create_topics(app, user_id: str, name: str, data: bytes) -> int:
         if has_topics.data:
             raise ApiError("You have already uploaded this file.", 409)
         # All of its topics were deleted, so it may be uploaded again.
+        library.forget(app, user_id, existing[0]["id"])
         app.db.table("files").delete().eq("id", existing[0]["id"]).execute()
 
     pieces = split_text(extract_text(data), PIECE_CHARS)
@@ -96,4 +98,5 @@ def create_topics(app, user_id: str, name: str, data: bytes) -> int:
     except Exception:
         app.db.table("files").delete().eq("id", file["id"]).execute()
         raise
+    library.keep(app, user_id, file["id"], data)
     return len(merged)

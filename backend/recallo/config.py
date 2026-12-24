@@ -24,6 +24,8 @@ class Settings:
     groq_model: str = "openai/gpt-oss-120b"
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
     embedding_model: str = "gemini-embedding-001"
+    youtube_api_key: str = ""
+    youtube_base_url: str = "https://www.googleapis.com/youtube/v3"
     brevo_api_key: str = ""
     mail_from: str = ""
     gmail_user: str = ""

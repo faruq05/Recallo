@@ -7,6 +7,7 @@ import GraphAnalysis from "../components/GraphAnalysis";
 import IconButton from "../components/IconButton";
 import Loaded from "../components/Loaded";
 import { Ring } from "../components/Meter";
+import StudyMaterials from "../components/StudyMaterials";
 import { read, TOPIC_FIELDS } from "../lib/data";
 import { formatScore, formatTime, plural, reviewLabel, toneOf } from "../lib/study";
 import { supabase } from "../lib/supabase";
@@ -78,6 +79,10 @@ export default function TopicDetail() {
                   {review && <span className={`chip ${review.due ? "bad" : "gold"}`}><CalendarClock size={15} /> Next review: {review.text}</span>}
                 </section>
               </div>
+
+              <section className="panel mt-4 rise" style={{ "--i": 2 }}>
+                <StudyMaterials topic={topic} />
+              </section>
 
               {attempts.length > 0 && (
                 <section className="panel mt-4 rise" style={{ "--i": 2 }}>

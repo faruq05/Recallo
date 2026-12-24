@@ -25,6 +25,8 @@ const Archive = lazy(() => import("./pages/Archive"));
 const StudyMetrics = lazy(() => import("./pages/StudyMetrics"));
 const MindMaps = lazy(() => import("./pages/MindMaps"));
 const MindMapDetail = lazy(() => import("./pages/MindMapDetail"));
+const Calendar = lazy(() => import("./pages/Calendar"));
+const Library = lazy(() => import("./pages/Library"));
 const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -64,6 +66,8 @@ function App() {
                   <Route path="/studymetrics" element={<StudyMetrics />} />
                   <Route path="/mindmaps" element={<MindMaps />} />
                   <Route path="/mindmaps/:mapId" element={<MindMapDetail />} />
+                  <Route path="/calendar" element={<Calendar />} />
+                  <Route path="/library" element={<Library />} />
                   <Route path="/settings" element={<Settings />} />
                 </Route>
               </Route>

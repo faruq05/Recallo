@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import threading
+from urllib.parse import parse_qs, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 counter = itertools.count(1)
@@ -56,6 +57,25 @@ def answer(body: dict) -> str:
 
 
 class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        """A stand-in for the YouTube search API."""
+        query = parse_qs(urlparse(self.path).query)
+        requests_seen.append(query)
+        if query["key"] == ["spent"]:
+            self.send_response(403)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
+        data = json.dumps({"items": [
+            {"id": {"videoId": f"video{n}abcde"}, "snippet": {
+                "title": f"Lesson {n} &amp; more", "channelTitle": "Sample channel"}}
+            for n in range(1, 4)]}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         requests_seen.append(body)
