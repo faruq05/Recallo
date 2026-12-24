@@ -7,9 +7,9 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 
 export default function SignIn() {
-  const { loading, user } = useAuth();
+  const { loading, user, recovering } = useAuth();
   if (loading) return <Spinner />;
-  if (user) return <Navigate to="/chat" replace />;
+  if (user && !recovering) return <Navigate to="/chat" replace />;
 
   return (
     <div className="home-container">
@@ -21,6 +21,7 @@ export default function SignIn() {
               <Auth
                 supabaseClient={supabase}
                 appearance={{ theme: ThemeSupa }}
+                view={recovering ? "update_password" : "sign_in"}
                 providers={["google", "github"]}
                 redirectTo={`${window.location.origin}/signin`}
               />
