@@ -30,10 +30,8 @@ def normalize_title(title):
 def is_similar(a, b, threshold=0.8):
     return SequenceMatcher(None, a, b).ratio() > threshold
 
-def process_pdf_for_quiz(file_path, gemini_api_key, user_id, supabase, file_hash):
+def process_pdf_for_quiz(file_path, gemini_api_key, user_id, supabase, file_hash, file_name):
     try:
-        file_name_full = os.path.basename(file_path)
-        file_name = file_name_full.split("_", 1)[-1] if "_" in file_name_full else file_name_full
         file_uuid = generate_unique_id()
 
         # 1. Load PDF
@@ -178,8 +176,6 @@ def process_pdf_for_quiz(file_path, gemini_api_key, user_id, supabase, file_hash
         response = supabase.from_("topics").insert(rows).execute()
         logging.info(f"Insert response: {response}")
 
-        # 8. Cleanup
-        os.remove(file_path)
         return {"status": "success", "message": "Topics saved successfully."}
 
     except Exception as e:

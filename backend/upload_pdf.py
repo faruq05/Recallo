@@ -44,11 +44,8 @@ def generate_unique_file_id():
     # Generate a unique UUID for each uploaded file
     return str(uuid.uuid4())  # Generate and return the UUID as a string
 
-def process_pdf(file_path, supabase, gemini_api_key, user_id,file_hash):
+def process_pdf(file_path, supabase, gemini_api_key, user_id, file_hash, file_name):
     try:
-        # Extract the filename automatically
-        file_name = os.path.basename(file_path)
-
         # Step 1: Generate a unique identifier for the file
         file_uuid = generate_unique_file_id()
 
@@ -120,10 +117,6 @@ def process_pdf(file_path, supabase, gemini_api_key, user_id,file_hash):
         # Upsert vectors into Pinecone
         index.upsert(vectors=vectors)
         
-        # Step 10: Clean up the uploaded PDF file (optional)
-        os.remove(file_path)
-        logging.info(f"🗑️ Deleted uploaded file: {file_path}")
-
         return True, len(docs), file_name, file_uuid  # Return the UUID along with other info
 
     except Exception as e:

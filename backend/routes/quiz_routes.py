@@ -34,28 +34,13 @@ def update_weak_topics():
 
     topic_ids = [row["topic_id"] for row in res.data]
 
-    # Step 2: Update topic_status in 'topics' table
-    for topic_id in topic_ids:
-        supabase.table("topics") \
-            .update({"topic_status": "Weak"}) \
-            .eq("user_id", user_id) \
-            .eq("topic_id", topic_id) \
-            .execute()
-            
-    attempt_res = supabase.table("quiz_attempts") \
-            .select("attempt_id") \
-            .eq("user_id", user_id) \
-            .eq("topic_id", topic_id) \
-            .order("submitted_at", desc=True) \
-            .limit(1) \
-            .execute()
-
-    if attempt_res.data:
-            attempt_id = attempt_res.data[0]["attempt_id"]
-            supabase.table("quiz_attempts") \
-                .update({"score": 0}) \
-                .eq("attempt_id", attempt_id) \
-                .execute()
+    # Step 2: Flag overdue topics for review. Past quiz attempts are a record of
+    # what the user scored, so they must never be changed here.
+    supabase.table("topics") \
+        .update({"topic_status": "Weak"}) \
+        .eq("user_id", user_id) \
+        .in_("topic_id", topic_ids) \
+        .execute()
 
     return jsonify({
         "message": f"Updated {len(topic_ids)} topics to 'Weak'.",

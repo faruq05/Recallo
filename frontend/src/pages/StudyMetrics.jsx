@@ -223,7 +223,10 @@ const StudyMetrics = () => {
           const fileName = topic.file_name || "Uncategorized";
           if (!grouped[fileName]) grouped[fileName] = { weak: [], strong: [] };
           if (topic.latestScore !== null) {
-            if (topic.latestScore <= 7) grouped[fileName].weak.push(topic);
+            // A topic is also weak when its review is overdue (set by the backend)
+            const isWeak =
+              topic.latestScore <= 7 || topic.topic_status === "Weak";
+            if (isWeak) grouped[fileName].weak.push(topic);
             else grouped[fileName].strong.push(topic);
           }
         });

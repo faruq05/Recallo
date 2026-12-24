@@ -3,10 +3,36 @@ import os
 import uuid
 import hashlib
 import logging
+from contextlib import contextmanager
 from upload_pdf import process_pdf
 from process_pdf_for_quiz import process_pdf_for_quiz
 
 file_bp = Blueprint('file', __name__)
+
+
+def display_name(filename):
+    """Return the file's own name without any folders the client sent."""
+    return filename.replace("\\", "/").rsplit("/", 1)[-1]
+
+
+@contextmanager
+def saved_upload(file):
+    """Save an upload under a random name and always delete it afterwards.
+
+    The client's filename is never used as a path, because names such as
+    "../../app.py" would otherwise write outside the upload folder.
+    """
+    upload_folder = current_app.config['UPLOAD_FOLDER']
+    os.makedirs(upload_folder, exist_ok=True)
+    extension = display_name(file.filename).rsplit(".", 1)[-1].lower()
+    path = os.path.join(upload_folder, f"{uuid.uuid4()}.{extension}")
+    try:
+        file.save(path)
+        yield path
+    finally:
+        if os.path.exists(path):
+            os.remove(path)
+
 
 @file_bp.route('/upload', methods=['POST'])
 def upload_file():
@@ -54,17 +80,12 @@ def upload_file():
 
     # Validate file extension/type
     if file and allowed_file(file.filename):
-        upload_folder = current_app.config['UPLOAD_FOLDER']
-        if not os.path.exists(upload_folder):
-            os.makedirs(upload_folder)
-
-        file_path = os.path.join(upload_folder, file.filename)
-        file.save(file_path)
-        logging.info(f"📥 File saved: {file_path}")
-
         try:
-            # Process your PDF file as usual
-            success, chunk_count, uploaded_filename, file_uid = process_pdf(file_path, supabase, GEMINI_API_KEY, user_id,file_hash)
+            with saved_upload(file) as file_path:
+                success, chunk_count, uploaded_filename, file_uid = process_pdf(
+                    file_path, supabase, GEMINI_API_KEY, user_id, file_hash,
+                    display_name(file.filename),
+                )
 
             current_app.config['recent_file_uid'] = file_uid  # Store in app config
             logging.info(f"File UUID stored: {file_uid}")
@@ -121,21 +142,12 @@ def quiz_question():
         return jsonify({"error": "Internal server error checking uploads."}), 500
 
     if  allowed_file(file.filename):
-        # Save file temporarily
-        if not os.path.exists(current_app.config['UPLOAD_FOLDER']):
-            os.makedirs(current_app.config['UPLOAD_FOLDER'])
-
-        temp_filename = f"{uuid.uuid4()}_{file.filename}"
-        temp_path = os.path.join(current_app.config['UPLOAD_FOLDER'], temp_filename)
-        file.save(temp_path)
-
         # Process PDF for quiz topics and save them to Supabase
-        result = process_pdf_for_quiz(temp_path, GEMINI_API_KEY, user_id, supabase,file_hash)
-
-        # Clean up
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
-            logging.info(f"🗑️ Deleted temporary file: {temp_path}")
+        with saved_upload(file) as temp_path:
+            result = process_pdf_for_quiz(
+                temp_path, GEMINI_API_KEY, user_id, supabase, file_hash,
+                display_name(file.filename),
+            )
 
         if result:
             return jsonify(result),200
