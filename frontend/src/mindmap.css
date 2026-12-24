@@ -1,0 +1,36 @@
+.mindmap { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--cs-border); border-radius: 12px; background: var(--cs-dark-bg); overflow: hidden; }
+.mindmap-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; border-bottom: 1px solid var(--cs-border); }
+.mindmap-bar .icon-btn { padding: .4rem; }
+.mindmap-bar .icon-btn:hover { color: var(--cs-primary); }
+.mindmap-progress { display: flex; align-items: center; gap: .75rem; flex: 1 1 220px; max-width: 360px; }
+.mindmap-progress .progress { flex: 1; height: 8px; background: var(--cs-border); }
+.mindmap-progress .progress-bar { background: var(--cs-primary); }
+
+.mindmap-canvas { flex: 1; min-height: 260px; overflow: auto; cursor: grab; overscroll-behavior: contain; scrollbar-color: #555 transparent; }
+.mindmap-canvas:active { cursor: grabbing; }
+.mindmap-sizer { position: relative; margin: 0 auto; overflow: hidden; }
+.mindmap-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; user-select: none; }
+.mindmap-stage > svg { position: absolute; inset: 0; }
+.mindmap-stage > svg path { fill: none; stroke-width: 2; opacity: .6; }
+
+.mindmap-node { position: absolute; }
+.mindmap-title { display: flex; align-items: center; gap: .4rem; width: 100%; height: 100%; padding: .35rem .9rem; border: 1px solid var(--branch); border-radius: 12px; background: var(--cs-matblack); color: var(--cs-white); font-size: 14px; line-height: 1.25; text-align: left; }
+.mindmap-title span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.mindmap-title:hover { background: #333; }
+.mindmap-title:focus-visible, .mindmap-fold:focus-visible { outline: 2px solid var(--cs-white); outline-offset: 2px; }
+.mindmap-node.depth-0 .mindmap-title { background: var(--cs-primary); border-color: var(--cs-primary); color: var(--cs-black); font-weight: 700; }
+.mindmap-node.depth-1 .mindmap-title { border-width: 2px; font-weight: 600; }
+.mindmap-node.done:not(.depth-0) .mindmap-title { color: #ffffff9c; }
+.mindmap-node.done .mindmap-title svg { color: var(--branch); }
+.mindmap-node.done.depth-0 .mindmap-title svg { color: inherit; }
+.mindmap-node.selected .mindmap-title { box-shadow: 0 0 0 3px #ffffff80; }
+.mindmap-fold { position: absolute; right: -12px; top: calc(50% - 12px); display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--branch); color: var(--cs-black); }
+
+.mindmap-detail { padding: .75rem 1rem; border-top: 1px solid var(--cs-border); max-height: 40%; overflow-y: auto; }
+
+.mindmap-page { display: flex; flex-direction: column; height: 100vh; height: 100dvh; padding: 3.5rem 1rem 1rem; }
+.mindmap-page .mindmap { flex: 1; }
+.chat-map { margin: var(--space-xl) 0; }
+.chat-map .mindmap { height: 520px; max-height: 75vh; }
+.mindmap-card { color: inherit; text-decoration: none; }
+.mindmap-card:hover { color: var(--cs-primary); }

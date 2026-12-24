@@ -12,6 +12,20 @@ log = logging.getLogger(__name__)
 BUSY = "The AI service is busy or has reached its free limit. Please try again in a minute."
 
 
+class UnreadableReply(ApiError):
+    """The model did not produce valid JSON. Groq reports this as a 400."""
+
+    def __init__(self):
+        super().__init__("The AI reply could not be read. Please try again.", 502)
+
+
+def _error_code(response) -> str:
+    try:
+        return response.json()["error"]["code"] or ""
+    except (ValueError, KeyError, TypeError):
+        return ""
+
+
 def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: int = 3) -> dict:
     for attempt in range(1, attempts + 1):
         try:
@@ -22,9 +36,12 @@ def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: i
         if response is not None and response.ok:
             return response.json()
         status = response.status_code if response is not None else 0
+        code = _error_code(response) if status == 400 else ""
+        if code == "json_validate_failed":
+            raise UnreadableReply
         retryable = status == 0 or status == 429 or status >= 500
         if not retryable or attempt == attempts:
-            log.error("AI request gave up with status %s", status)
+            log.error("AI request gave up with status %s %s", status, code)
             raise ApiError(BUSY, 503)
         try:
             wait = float(response.headers.get("retry-after", "")) if response is not None else 2 ** attempt
@@ -63,17 +80,16 @@ class ChatModel:
         return self.complete([{"role": "user", "content": prompt}], **kwargs)
 
     def ask_json(self, system: str, prompt: str, *, max_tokens: int = 4096) -> dict:
-        """Ask for a JSON object, retrying once if the reply cannot be read."""
+        """Ask for a JSON object, trying again if the reply cannot be read."""
         messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
-        for _ in range(2):
-            text = self.complete(messages, json_mode=True, max_tokens=max_tokens)
+        for _ in range(3):
             try:
-                value = json.loads(text)
+                value = json.loads(self.complete(messages, json_mode=True, max_tokens=max_tokens))
                 if isinstance(value, dict):
                     return value
-            except json.JSONDecodeError:
+            except (json.JSONDecodeError, UnreadableReply):
                 log.warning("AI reply was not valid JSON")
-        raise ApiError("The AI reply could not be read. Please try again.", 502)
+        raise UnreadableReply
 
 
 class Embedder:

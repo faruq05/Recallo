@@ -45,7 +45,7 @@ def list_documents(app, user_id: str) -> list:
         .eq("kind", "chat").order("created_at", desc=True).execute().data
 
 
-def _document_text(app, user_id: str, file_id: str | None) -> tuple:
+def document_text(app, user_id: str, file_id: str | None) -> tuple:
     files = list_documents(app, user_id)
     if not files:
         raise ApiError("Upload a PDF first, then ask about it.")
@@ -67,7 +67,7 @@ def _sections(text: str) -> list:
 
 
 def summarise(app, user_id: str, file_id: str | None = None) -> str:
-    name, text = _document_text(app, user_id, file_id)
+    name, text = document_text(app, user_id, file_id)
     sections = _sections(text)
     if len(sections) > 1:
         sections = [app.llm.ask(f"List the key points of this part of a document.\n\n{s}", max_tokens=700)
@@ -78,7 +78,7 @@ def summarise(app, user_id: str, file_id: str | None = None) -> str:
 
 
 def make_questions(app, user_id: str, file_id: str | None = None) -> str:
-    name, text = _document_text(app, user_id, file_id)
+    name, text = document_text(app, user_id, file_id)
     return app.llm.ask(
         "You are an expert teacher. Write at least 5 questions about the material below, mixing multiple "
         "choice and open questions. Use Markdown. After each question give the answer on its own line, a "

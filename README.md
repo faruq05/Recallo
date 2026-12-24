@@ -1,8 +1,9 @@
 # Recallo
 
 An AI study companion. Upload a PDF, get topics with summaries, take timed exams, review your
-mistakes with flashcards, and come back when spaced repetition says it is time. You can also chat
-with an AI tutor or ask questions about your own documents.
+mistakes with flashcards, and come back when spaced repetition says it is time. Turn a PDF or a
+request into an interactive mind map to study from. You can also chat with an AI tutor or ask
+questions about your own documents.
 
 ## How it is built
 
@@ -26,9 +27,9 @@ You need [Python 3.12](https://www.python.org/downloads/), [Node.js 22](https://
 
 ### 1. Database
 
-In your Supabase project open **SQL Editor**, paste the whole of
-`supabase/migrations/20261224000000_initial_schema.sql` and press **Run**. Do this once, on a new
-project.
+In your Supabase project open **SQL Editor**, paste the whole of each file
+in `supabase/migrations/`, oldest first, and press **Run**. Run each file once. When you update an
+existing project, run only the files you have not run before.
 
 ### 2. API (first PowerShell window)
 
