@@ -26,6 +26,8 @@
 .me:hover { background: var(--line-soft); }
 .me strong { display: block; overflow: hidden; color: var(--ink-strong); font-size: .9375rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--on-accent-soft); font-weight: 700; font-size: .875rem; flex-shrink: 0; }
+.avatar img { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.profile-photo { display: grid; justify-items: center; gap: .4rem; }
 .avatar.big { width: 84px; height: 84px; background: var(--gold); color: var(--black); font-size: 1.75rem; }
 
 .sidebar.collapsed .label, .sidebar.collapsed .chats, .sidebar.collapsed .brand span { display: none; }

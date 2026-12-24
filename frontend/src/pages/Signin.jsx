@@ -5,7 +5,7 @@ import Brand from "../components/Brand";
 import IconButton from "../components/IconButton";
 import Spinner from "../components/Spinner";
 import ThemeToggle from "../components/ThemeToggle";
-import { supabase } from "../lib/supabase";
+import { linkError, supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import "../styles/public.css";
 
@@ -36,11 +36,11 @@ const GithubMark = () => (
 export default function SignIn() {
   const { loading, user, recovering } = useAuth();
   const [params] = useSearchParams();
-  const [chosen, setChosen] = useState(params.get("view") === "sign_up" ? "sign_up" : "sign_in");
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [chosen, setChosen] = useState(linkError ? "forgot" : params.get("view") === "sign_up" ? "sign_up" : "sign_in");
+  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "" });
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(null);
+  const [message, setMessage] = useState(linkError ? { bad: true, text: linkError } : null);
 
   if (loading) return <Spinner />;
   if (user && !recovering) return <Navigate to="/chat" replace />;
@@ -52,6 +52,10 @@ export default function SignIn() {
 
   const submit = async (event) => {
     event.preventDefault();
+    if (view === "update" && form.password !== form.confirm) {
+      setMessage({ bad: true, text: "The two passwords do not match." });
+      return;
+    }
     setBusy(true);
     setMessage(null);
     const email = form.email.trim();
@@ -116,6 +120,10 @@ export default function SignIn() {
                 <IconButton label={visible ? "Hide password" : "Show password"} onClick={() => setVisible((v) => !v)}>{visible ? <EyeOff size={18} /> : <Eye size={18} />}</IconButton>
               </div>
             </div>
+          )}
+          {view === "update" && (
+            <label className="field"><span>Confirm new password</span>
+              <input className="form-control" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={6} {...field("confirm")} /></label>
           )}
           {message && <p className={`note ${message.bad ? "bad" : "good"}`} role={message.bad ? "alert" : "status"}>{message.text}</p>}
           <button className="btn btn-cs btn-lg" disabled={busy}>{busy ? "One moment…" : action}</button>

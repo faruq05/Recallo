@@ -3,12 +3,13 @@ import {
   BookOpen, CalendarDays, ChartNoAxesCombined, CircleCheckBig, Files, FolderArchive, GalleryHorizontalEnd, ListTodo, MessageCircle, Microscope, Network,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, Timer, TrendingUp,
 } from "lucide-react";
+import Avatar from "./Avatar";
 import Brand from "./Brand";
 import History from "./History";
 import IconButton from "./IconButton";
 import ThemeToggle from "./ThemeToggle";
 import { useAuth } from "../context/AuthContext";
-import { displayName, initials } from "../lib/person";
+import { displayName } from "../lib/person";
 
 const menuItems = [
   { icon: MessageCircle, label: "Chat", path: "/chat" },
@@ -78,7 +79,7 @@ export default function Sidebar({ open, collapsed, onToggle, onClose, historyVer
       <div className="sidebar-foot">
         {user && (
           <Link to="/profile" className="me" title="Profile" onClick={onClose} aria-current={pathname === "/profile" ? "page" : undefined}>
-            <span className="avatar" aria-hidden="true">{initials(user)}</span>
+            <Avatar user={user} />
             <span className="label" style={{ minWidth: 0 }}>
               <strong>{displayName(user)}</strong>
               <span className="small muted">View profile</span>
