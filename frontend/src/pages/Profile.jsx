@@ -1,101 +1,32 @@
-// Profile.jsx
-import React from "react";
-import Sidebar from "../components/Sidebar";
-import History from "../components/History";
-import { EqualApproximately } from "lucide-react";
-import useSession from "../utils/useSession";
-import { createClient } from "@supabase/supabase-js";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_KEY
-);
-
-const Profile = () => {
-  const {
-    session,
-    userId,
-    isLoggedIn,
-    isSidebarOpen,
-    isHistoryOpen,
-    toggleSidebar,
-    toggleHistory,
-  } = useSession();
+export default function Profile() {
+  const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const signout = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) console.error("Error signing out:", error.message);
-    else window.location.href = "/signin";
-  };
-
+  const rows = [
+    ["Email", user.email],
+    ["Display name", user.user_metadata?.full_name || "Not set"],
+    ["Member since", new Date(user.created_at).toLocaleDateString()],
+  ];
   return (
-    <div className="chat chat-wrapper d-flex min-vh-100">
-      <div className={`sidebar-area ${isSidebarOpen ? "open" : "collapsed"}`}>
-        <Sidebar
-          isOpen={isSidebarOpen}
-          toggleSidebar={toggleSidebar}
-          toggleHistory={toggleHistory}
-          isHistoryOpen={isHistoryOpen}
-          isLoggedIn={isLoggedIn}
-        />
-        <History
-          isLoggedIn={isLoggedIn}
-          userId={userId}
-          isHistoryOpen={isHistoryOpen}
-          onClose={toggleHistory}
-        />
-      </div>
-
-      <div className="chat-content flex-grow-1 p-4 text-white d-flex justify-content-center align-items-center">
-        <div
-          className="profile-card text-white p-4"
-          style={{ minWidth: "300px", maxWidth: "600px", width: "100%" }}
-        >
-          <h2 className="text-center mb-2">User Profile</h2>
-          <hr className="mb-4"/>
-          {isLoggedIn && session ? (
-            <>
-              <div className="mb-3 d-flex justify-content-between">
-                <strong>Email:</strong>
-                <span>{session.user.email}</span>
-              </div>
-              <div className="mb-3 d-flex justify-content-between">
-                <strong>User ID:</strong>
-                <span className="text-end">{session.user.id}</span>
-              </div>
-              <div className="mb-3 d-flex justify-content-between">
-                <strong>Display Name:</strong>
-                <span>{session.user.user_metadata?.full_name || "N/A"}</span>
-              </div>
-              <div className="mb-3 d-flex justify-content-between">
-                <strong>Created At:</strong>
-                <span>
-                  {new Date(session.user.created_at).toLocaleString()}
-                </span>
-              </div>
-              <div className="d-flex justify-content-between align-items-center mt-4">
-                <button onClick={() => navigate("/chat")} className="btn btn-cs me-3">Return to Chat</button>
-                <button onClick={signout} className="btn btn-danger" style={{ padding: "10px 30px" }}>
-                  Sign Out
-                </button>
-              </div>
-            </>
-          ) : (
-            <p className="text-center">You are not logged in.</p>
-          )}
+    <div className="page d-flex justify-content-center">
+      <div className="profile-card p-4 w-100" style={{ maxWidth: 600 }}>
+        <h2 className="text-center mb-2">User Profile</h2>
+        <hr className="mb-4" />
+        {rows.map(([label, value]) => (
+          <div className="mb-3 d-flex justify-content-between gap-3" key={label}>
+            <strong>{label}:</strong>
+            <span className="text-end text-break">{value}</span>
+          </div>
+        ))}
+        <div className="d-flex justify-content-between gap-2 mt-4">
+          <Link to="/chat" className="btn btn-cs">Return to Chat</Link>
+          <button type="button" className="btn btn-danger px-4" onClick={() => signOut().then(() => navigate("/signin"))}>
+            Sign Out
+          </button>
         </div>
-
-        <span className="navbar-toggler-menu">
-          <EqualApproximately
-            className="d-md-none position-fixed top-0 start-0 m-3"
-            onClick={toggleSidebar}
-            style={{ zIndex: 99 }}
-          />
-        </span>
       </div>
     </div>
   );
-};
-
-export default Profile;
+}

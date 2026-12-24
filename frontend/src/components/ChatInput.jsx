@@ -1,73 +1,63 @@
-import React from "react";
 import TextareaAutosize from "react-textarea-autosize";
+import { Ban, MoveUpRight } from "lucide-react";
 import FileUpload from "./FileUpload";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faSpinner } from "@fortawesome/free-solid-svg-icons";
-import { MoveUpRight } from "lucide-react";
-import { Ban } from "lucide-react";
 
-const ChatInput = ({
-  input,
-  setInput,
-  handleSend,
-  handleStop,
-  loading,
-  useDocumentMode,
-  setUseDocumentMode,
-  handleFileSelect,
-}) => {
+export default function ChatInput({
+  input, setInput, onSend, onStop, loading, uploading, documentMode, setDocumentMode, canUseDocuments, onFile,
+}) {
   return (
     <div className="chat-input-section">
       <div className="chat-textarea-wrapper">
         <TextareaAutosize
           rows={1}
+          maxRows={8}
+          maxLength={8000}
+          aria-label="Your message"
           placeholder="What would you like to ask me today?😄"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
+            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
-              handleSend();
+              onSend();
             }
           }}
           className="chat-textarea"
         />
       </div>
       <div className="chat-actions">
-        {/* file select */}
         <div className="fl_action d-flex align-items-center">
-          <FileUpload onFileSelect={handleFileSelect} />
-
-          <div className="mode-toggle ms-2">
-            <input
-              type="checkbox"
-              id="modeSwitch"
-              checked={useDocumentMode}
-              onChange={() => setUseDocumentMode(!useDocumentMode)}
-            />
-            <label htmlFor="modeSwitch" className="toggle-label">
-              <span className="toggle-left">Chat</span>
-              <span className="toggle-right">Doc</span>
-              <span className="toggle-ball"></span>
-            </label>
-          </div>
+          {canUseDocuments && (
+            <>
+              <FileUpload onFile={onFile} disabled={uploading} />
+              <div className="mode-toggle ms-2">
+                <input
+                  type="checkbox"
+                  id="modeSwitch"
+                  aria-label="Document mode"
+                  checked={documentMode}
+                  onChange={() => setDocumentMode(!documentMode)}
+                />
+                <label htmlFor="modeSwitch" className="toggle-label">
+                  <span className="toggle-left">Chat</span>
+                  <span className="toggle-right">Doc</span>
+                  <span className="toggle-ball"></span>
+                </label>
+              </div>
+            </>
+          )}
         </div>
-        {/* send stop button */}
         <div className="msg_send d-flex">
-          <button className="btn btn-otl stop_btn" onClick={handleStop}>
-            <Ban style={{ color: "#ffffff" }} />
-          </button>
-          <button className="send-button btn btn-cs btn-otl" onClick={handleSend}>
-            {loading ? (
-              <FontAwesomeIcon icon={faSpinner} spin />
-            ) : (
-              <MoveUpRight />
-            )}
+          {loading && (
+            <button type="button" className="btn btn-otl stop_btn" onClick={onStop} aria-label="Stop">
+              <Ban color="#ffffff" />
+            </button>
+          )}
+          <button type="button" className="send-button btn btn-cs btn-otl" onClick={onSend} disabled={loading || !input.trim()} aria-label="Send">
+            <MoveUpRight />
           </button>
         </div>
       </div>
     </div>
   );
-};
-
-export default ChatInput;
+}

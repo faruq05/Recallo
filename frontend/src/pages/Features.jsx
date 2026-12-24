@@ -102,9 +102,7 @@ const Features = () => {
               <h4 className="text-white ovr">
                 Stay organized with powerful chat history tools. Start fresh
                 with a new chat, search through past conversations, rename,
-                delete, or even continue exactly where you left off. You can
-                also share insightful chats with others. Your learning, your
-                way.
+                delete, or even continue exactly where you left off. Your learning, your way.
               </h4>
             </div>
           </div>
@@ -213,8 +211,7 @@ const Features = () => {
                 Recallo generates personalized exams with 10 MCQs in 10 minutes,
                 based on each topic and your skill level. You can take unlimited
                 exams to improve your score and reach the mastery threshold.
-                Once mastered, you'll unlock practice exams to retain your
-                knowledge. With Spaced Repetition, Recallo reminds you exactly
+                Each pass spaces the next review further out. With Spaced Repetition, Recallo reminds you exactly
                 when to retake exams helping you reinforce memory and never
                 forget what you've learned.
               </h4>

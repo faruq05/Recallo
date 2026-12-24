@@ -61,6 +61,9 @@ const RecalloVisual3D = () => {
 
     window.addEventListener("mousemove", onMouseMove);
 
+    let frame = 0;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     function animate() {
       uniforms.u_time.value += 0.01;
 
@@ -80,13 +83,17 @@ const RecalloVisual3D = () => {
       }
 
       renderer.render(scene, camera);
-      requestAnimationFrame(animate);
+      if (!still) frame = requestAnimationFrame(animate);
     }
     animate();
 
     return () => {
+      cancelAnimationFrame(frame);
       window.removeEventListener("mousemove", onMouseMove);
+      geometry.dispose();
+      material.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
     };
   }, []);
 

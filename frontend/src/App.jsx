@@ -1,41 +1,67 @@
-import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import Home from "./pages/Home";
-import Features from "./pages/Features"
-import Dashboard from "./pages/Dashboard";
-import Chat from "./pages/Chat";
-import Signin from "./pages/Signin";
-import ProtectedRoute from "./components/ProtectedRoute";
-import Profile from "./pages/Profile";
-import Todo from "./pages/Todo";
-import Topics from "./pages/Topics";
-import Exam from "./pages/Exam";
-import Progress from "./pages/Progress";
-import Archive from "./pages/Archive";
-import Study_Metrics from "./pages/StudyMetrics";
-import Settings from "./pages/Settings";
-import Developers from "./pages/Developers";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
+import AppLayout from "./components/AppLayout";
+import RequireAuth from "./components/RequireAuth";
+import Spinner from "./components/Spinner";
+import { AuthProvider } from "./context/AuthContext";
+import { FeedbackProvider } from "./context/FeedbackContext";
+import { missingSettings } from "./lib/supabase";
+
+const Home = lazy(() => import("./pages/Home"));
+const Features = lazy(() => import("./pages/Features"));
+const Developers = lazy(() => import("./pages/Developers"));
+const Signin = lazy(() => import("./pages/Signin"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Profile = lazy(() => import("./pages/Profile"));
+const Todo = lazy(() => import("./pages/Todo"));
+const Topics = lazy(() => import("./pages/Topics"));
+const Exam = lazy(() => import("./pages/Exam"));
+const Progress = lazy(() => import("./pages/Progress"));
+const Archive = lazy(() => import("./pages/Archive"));
+const StudyMetrics = lazy(() => import("./pages/StudyMetrics"));
+const Settings = lazy(() => import("./pages/Settings"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+
 function App() {
+  if (missingSettings.length) {
+    return (
+      <p className="text-white p-4" role="alert">
+        Recallo is not configured. Set {missingSettings.join(" and ")} in frontend/.env and rebuild.
+      </p>
+    );
+  }
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/features" element={<Features />} />
-        <Route path="/developers" element={<Developers />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/chat" element={<Chat />} />
-        <Route path="/signin" element={<Signin />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/todo" element={<Todo />} />
-        <Route path="/topics" element={<Topics />} />
-        <Route path="/exam" element={<Exam />} />
-        <Route path="/progress" element={<Progress />} />
-        <Route path="/archive" element={<Archive />} />
-        <Route path="/studymetrics" element={<Study_Metrics />} />
-        <Route path="/settings" element={<Settings />} />
-        
-      </Routes>
-    </Router>
+    <AuthProvider>
+      <FeedbackProvider>
+        <BrowserRouter>
+          <Suspense fallback={<Spinner />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/features" element={<Features />} />
+              <Route path="/developers" element={<Developers />} />
+              <Route path="/signin" element={<Signin />} />
+              <Route path="/dashboard" element={<Navigate to="/studymetrics" replace />} />
+
+              <Route element={<AppLayout />}>
+                <Route path="/chat/:conversationId?" element={<Chat />} />
+                <Route element={<RequireAuth />}>
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/todo" element={<Todo />} />
+                  <Route path="/topics" element={<Topics />} />
+                  <Route path="/exam" element={<Exam />} />
+                  <Route path="/progress" element={<Progress />} />
+                  <Route path="/archive" element={<Archive />} />
+                  <Route path="/studymetrics" element={<StudyMetrics />} />
+                  <Route path="/settings" element={<Settings />} />
+                </Route>
+              </Route>
+
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </FeedbackProvider>
+    </AuthProvider>
   );
 }
 

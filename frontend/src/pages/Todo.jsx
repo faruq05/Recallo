@@ -1,23 +1,16 @@
 // Todo.jsx
 import React, { useEffect, useState, useCallback } from "react";
-import { createClient } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase";
+import { useAuth } from "../context/AuthContext";
+import { useFeedback } from "../context/FeedbackContext";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import Sidebar from "../components/Sidebar";
-import History from "../components/History";
-import { EqualApproximately } from "lucide-react";
-import useSession from "../utils/useSession";
 import { Modal, Button } from "react-bootstrap";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Plus } from "lucide-react";
 import { Trash } from "lucide-react";
 import { Save } from "lucide-react";
-
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_KEY
-);
 
 const lanes = [
   { id: "todo", title: "To Do" },
@@ -26,27 +19,8 @@ const lanes = [
 ];
 
 const Todo = () => {
-  const {
-    userId,
-    isLoggedIn,
-    isSidebarOpen,
-    isHistoryOpen,
-    toggleSidebar,
-    toggleHistory,
-  } = useSession();
-
-  // user fetch
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const fetchUser = async () => {
-      const { data, error } = await supabase.auth.getUser();
-      if (!error && data?.user) {
-        setUser(data.user);
-      }
-    };
-    fetchUser();
-  }, []);
+  const { user, userId } = useAuth();
+  const { notify, confirm } = useFeedback();
 
   const [tasks, setTasks] = useState({
     todo: [],
@@ -73,7 +47,7 @@ const Todo = () => {
       .order("created_at", { ascending: true });
 
     if (error) {
-      console.error("Error fetching tasks:", error);
+      notify(error.message, "danger");
       return;
     }
 
@@ -89,7 +63,7 @@ const Todo = () => {
     });
 
     setTasks(grouped);
-  }, [userId]);
+  }, [userId, notify]);
 
   useEffect(() => {
     fetchTasks();
@@ -127,7 +101,7 @@ const Todo = () => {
       .eq("id", movedTask.id);
 
     if (error) {
-      console.error("Error updating task status:", error);
+      notify(error.message, "danger");
       return;
     }
 
@@ -150,7 +124,7 @@ const Todo = () => {
     });
 
     if (error) {
-      console.error("Error adding task:", error);
+      notify(error.message, "danger");
       return;
     }
 
@@ -172,7 +146,7 @@ const Todo = () => {
       })
       .eq("id", selectedTask.id);
 
-    if (error) console.error("Error updating task:", error);
+    if (error) notify(error.message, "danger");
     else {
       setShowModal(false);
       fetchTasks();
@@ -180,11 +154,12 @@ const Todo = () => {
   };
 
   const handleDeleteTask = async () => {
+    if (!(await confirm("Delete this task?"))) return;
     const { error } = await supabase
       .from("todos")
       .delete()
       .eq("id", selectedTask.id);
-    if (error) console.error("Error deleting task:", error);
+    if (error) notify(error.message, "danger");
     else {
       setShowModal(false);
       fetchTasks();
@@ -192,25 +167,8 @@ const Todo = () => {
   };
 
   return (
-    <div className="chat chat-wrapper d-flex min-vh-100">
-      <div className={`sidebar-area ${isSidebarOpen ? "open" : "collapsed"}`}>
-        <Sidebar
-          isOpen={isSidebarOpen}
-          toggleSidebar={toggleSidebar}
-          toggleHistory={toggleHistory}
-          isHistoryOpen={isHistoryOpen}
-          isLoggedIn={isLoggedIn}
-        />
-        <History
-          isLoggedIn={isLoggedIn}
-          userId={userId}
-          isHistoryOpen={isHistoryOpen}
-          onClose={toggleHistory}
-        />
-      </div>
-
-      <div className="chat-content todo-content flex-grow-1 p-4 text-white">
-        <div className="container">
+    <div className="page">
+      <div className="container">
           <div className="row justify-content-center align-items-center mt-4">
             <div className="col-xl-12">
               <div className="chat-header text-center mb-4">
@@ -319,15 +277,6 @@ const Todo = () => {
             </div>
           </div>
         </div>
-
-        <span className="navbar-toggler-menu">
-          <EqualApproximately
-            className="d-md-none position-fixed top-0 start-0 m-3"
-            onClick={toggleSidebar}
-            style={{ zIndex: 99 }}
-          />
-        </span>
-      </div>
 
       {/* Task Edit Modal */}
       <Modal show={showModal} onHide={() => setShowModal(false)} centered dialogClassName="modal-dialog modal-dialog-scrollable">

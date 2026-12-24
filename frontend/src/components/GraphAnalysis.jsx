@@ -63,8 +63,8 @@ const GraphAnalysis = ({ history }) => {
             />
           </XAxis>
           <YAxis
-            domain={[1, 10]}
-            ticks={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
+            domain={[0, 10]}
+            ticks={[0, 2, 4, 6, 8, 10]}
             stroke="#fff"
           >
             <Label
