@@ -47,7 +47,9 @@ export default function ChatInput({
         {loading ? (
           <button type="button" className="send stop" onClick={onStop} aria-label="Stop" title="Stop"><Square size={15} fill="currentColor" /></button>
         ) : (
-          <button type="button" className="send" onClick={onSend} disabled={!canSend} aria-label="Send" title="Send"><ArrowUp size={20} /></button>
+          <button type="button" className="send" onClick={onSend} disabled={!canSend} aria-label="Send" title="Send"
+            // On phones, leaving the message box brings the tab bar back, which moves this button mid-tap.
+            onMouseDown={(e) => e.preventDefault()}><ArrowUp size={20} /></button>
         )}
       </div>
     </div>

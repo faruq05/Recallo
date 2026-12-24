@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 from ..errors import ApiError
-from . import documents
+from . import documents, mindmaps
 from .ai import STYLE
 
 SYSTEM_PROMPT = (
@@ -54,26 +54,32 @@ def _title_for(app, message: str) -> str:
         return message.strip().splitlines()[0][:60]
 
 
-def reply(app, *, user_id, message: str, mode: str, conversation_id, anonymous_history, file_id=None) -> dict:
+def reply(app, *, user_id, message: str, mode: str, conversation_id, anonymous_history, file_id=None,
+          map_node=None) -> dict:
+    """Answer a message and save it. map_node is the (map ID, node ID) being asked about, if any."""
     if user_id and conversation_id:
         owned_conversation(app, user_id, conversation_id)
         history = stored_history(app, conversation_id)
     else:
         history = [] if user_id else clean_history(anonymous_history)
 
+    title, system = None, SYSTEM_PROMPT
+    if map_node:
+        title, about = mindmaps.node_context(app, user_id, *map_node)
+        system += "\n\n" + about
+
     if mode == "document":
         answer = documents.document_reply(app, user_id, message, history, file_id)
     else:
         answer = app.llm.complete(
-            [{"role": "system", "content": SYSTEM_PROMPT}, *history, {"role": "user", "content": message}])
+            [{"role": "system", "content": system}, *history, {"role": "user", "content": message}])
 
     if not user_id:
         return {"response": answer, "conversation_id": None}
 
     now = datetime.now(timezone.utc).isoformat()
-    title = None
     if not conversation_id:
-        title = _title_for(app, message)
+        title = title or _title_for(app, message)
         conversation_id = app.db.table("conversations").insert(
             {"user_id": user_id, "title": title}).execute().data[0]["conversation_id"]
     saved = app.db.table("chat_logs").insert({

@@ -24,6 +24,13 @@ def send_message():
     user = current_user()
     if mode == "document" and not user:
         raise ApiError("Please sign in to chat with your documents.", 401)
+    map_id, node_id = body.get("map_id"), body.get("node_id")
+    if map_id:
+        if not user:
+            raise ApiError("Please sign in to ask about a mind map.", 401)
+        map_id = as_uuid(map_id, "mind map")
+        if type(node_id) is not int:
+            raise ApiError("Choose a box on the mind map first.")
     conversation_id = body.get("conversation_id")
     use_ai(user)
     return jsonify(chat.reply(
@@ -31,6 +38,7 @@ def send_message():
         conversation_id=as_uuid(conversation_id, "conversation") if conversation_id and user else None,
         anonymous_history=body.get("history"),
         file_id=as_uuid(body["file_id"], "document") if body.get("file_id") else None,
+        map_node=(map_id, node_id) if map_id else None,
     ))
 
 

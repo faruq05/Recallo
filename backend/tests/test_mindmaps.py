@@ -79,3 +79,37 @@ def test_long_documents_are_sampled_from_start_to_end():
     assert partial and len(material) < MATERIAL_CHARS * 1.1
     assert "Paragraph 0 " in material and "Paragraph 4999 " in material
     assert pick_material("short") == ("short", False)
+
+
+def ask(client, person, **body):
+    return client.post("/api/chat", json=body, headers=person.headers if person else {})
+
+
+def test_asking_about_a_box_tells_the_ai_which_one(client, alice):
+    saved = make_map(client, alice, prompt="Plan biology").json
+    idea = saved["branches"][1]["children"][1]
+    first = ask(client, alice, message="Explain this", map_id=saved["map_id"], node_id=idea["id"])
+    assert first.status_code == 200, first.json
+    system = fake_ai.requests_seen[-1]["messages"][0]["content"]
+    assert "Selected box: Sample study plan > Part 2 > Idea 2.2" in system
+    assert "Learn about Idea 2.2." in system and "Plan biology" in system
+    assert "Boxes under it: Detail 2.2.1; Detail 2.2.2" in system and "Boxes beside it: Idea 2.1" in system
+    # The chat is saved under the box's name and can be continued.
+    assert first.json["title"] == "Idea 2.2"
+    again = ask(client, alice, message="More", map_id=saved["map_id"], node_id=idea["id"],
+                conversation_id=first.json["conversation_id"])
+    assert "(turn 2)" in again.json["response"]
+    assert "Selected box" in fake_ai.requests_seen[-1]["messages"][0]["content"]
+
+    whole = ask(client, alice, message="Where do I start?", map_id=saved["map_id"], node_id=0)
+    assert whole.json["title"] == "Sample study plan"
+
+
+def test_asking_about_a_box_needs_your_own_map(client, alice, bob):
+    map_id = make_map(client, alice, prompt="Biology").json["map_id"]
+    assert ask(client, None, message="hi", map_id=map_id, node_id=1).status_code == 401
+    assert ask(client, bob, message="hi", map_id=map_id, node_id=1).status_code == 404
+    assert ask(client, alice, message="hi", map_id=map_id, node_id=999).status_code == 404
+    for node_id in (None, "1", True):
+        assert ask(client, alice, message="hi", map_id=map_id, node_id=node_id).status_code == 400
+    assert ask(client, alice, message="hi", map_id="nonsense", node_id=1).status_code == 400
