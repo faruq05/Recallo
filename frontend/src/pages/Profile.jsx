@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { LogOut, MessageCircle, Settings } from "lucide-react";
 import ChangePassword from "../components/ChangePassword";
+import DeleteProfile from "../components/DeleteProfile";
 import ProfilePhoto from "../components/ProfilePhoto";
 import { formatDay } from "../lib/study";
 import { displayName, fullName } from "../lib/person";
@@ -52,6 +53,7 @@ export default function Profile() {
           <button className="btn btn-cs justify-self-end" disabled={saving || name.trim() === fullName(user)}>{saving ? "Saving…" : "Save changes"}</button>
         </form>
         <ChangePassword user={user} />
+        <DeleteProfile user={user} />
         <section className="panel setting rise" style={{ "--i": 3 }}>
           <div><h2 className="panel-title">Done for today?</h2><p className="muted">Your topics, chats and scores stay saved.</p></div>
           <div className="row-flex wrap">

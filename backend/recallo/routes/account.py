@@ -3,9 +3,10 @@ import hmac
 
 from flask import Blueprint, g, jsonify, request
 
-from ..auth import login_required
+from ..auth import forget_logins, login_required
 from ..errors import ApiError
 from ..services import reminders
+from ..services.account import delete_profile
 from ..web import json_body, services
 
 bp = Blueprint("account", __name__, url_prefix="/api")
@@ -36,6 +37,19 @@ def save_settings():
             values[name] = body[name]
     services().db.table("user_settings").upsert({"user_id": g.user.id, **values}).execute()
     return jsonify(values)
+
+
+@bp.post("/account/delete")
+@login_required
+def delete_account():
+    """Permanently delete the signed-in student. The password is checked again on the server."""
+    body = json_body()
+    password = body.get("password")
+    if not isinstance(password, str):
+        raise ApiError("Enter your password to delete your profile.", 400)
+    delete_profile(services(), g.user, password)
+    forget_logins(g.user.id)
+    return jsonify({"deleted": True})
 
 
 @bp.post("/tasks/reminders")
