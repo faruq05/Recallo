@@ -39,6 +39,13 @@ def answer(body: dict) -> str:
         sections = re.findall(r"### Section (\d+)\n\s*(\S+(?: \S+){0,3})", prompt)
         return json.dumps({"topics": [{"section": int(n), "title": words.strip(".,")[:40],
                                        "summary": f"About {words}."} for n, words in sections]})
+    if "study plans as mind maps" in system:
+        nodes = []
+        for n in range(1, 5):
+            for level, name in ((1, f"Part {n}"), (2, f"Idea {n}.1"), (2, f"Idea {n}.2"),
+                                (3, f"Detail {n}.2.1"), (3, f"Detail {n}.2.2")):
+                nodes.append({"level": level, "title": name, "note": f"Learn about {name}.", "minutes": 20})
+        return json.dumps({"title": "Sample study plan", "nodes": nodes})
     if "revision flashcards" in system:
         return json.dumps({"flashcards": [{"core_concept": "Sample concept", "key_theory": "Sample theory",
                                            "common_mistake": "Sample mistake"}]})

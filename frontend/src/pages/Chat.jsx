@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import { Pencil } from "lucide-react";
 import aivis from "../assets/ai-assistant.png";
 import ChatInput from "../components/ChatInput";
 import IconButton from "../components/IconButton";
+import MindMap from "../components/MindMap";
 import RecalloVisual3D from "../components/RecalloVisual3D";
 import { api, uploadPdf } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
@@ -15,16 +16,18 @@ const message = (type, text, extra) => ({ id: nextId++, type, text, ...extra });
 
 export default function Chat() {
   const { conversationId } = useParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { refreshHistory } = useOutletContext();
   const { notify } = useFeedback();
   const navigate = useNavigate();
+  // Other pages can open the chat in a mode or with a question already typed.
+  const { state: opened } = useLocation();
 
   const [messages, setMessages] = useState([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(opened?.draft ?? "");
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [documentMode, setDocumentMode] = useState(false);
+  const [mode, setMode] = useState(opened?.mode ?? "chat");
   const [documents, setDocuments] = useState([]);
   const [fileId, setFileId] = useState("");
   const controller = useRef(null);
@@ -51,16 +54,52 @@ export default function Chat() {
 
   useEffect(() => {
     if (user) api("/documents").then(setDocuments).catch(() => setDocuments([]));
-    else setDocumentMode(false);
-  }, [user]);
+    else if (!authLoading) setMode("chat");
+  }, [user, authLoading]);
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
   }, [messages, loading]);
 
+  // A chosen document is enough for a mind map. Everything else needs a message.
+  const canSend = !!input.trim() || (mode === "mindmap" && !!fileId);
+
+  const makeMap = async () => {
+    const prompt = input.trim();
+    const file = documents.find((d) => d.id === fileId);
+    const request = [prompt, file && `Document: ${file.name}`].filter(Boolean).join("\n\n");
+    setMessages((list) => [...list, message("user", request, { note: true, draft: prompt })]);
+    setInput("");
+    setLoading(true);
+    controller.current = new AbortController();
+    try {
+      const map = await api("/mindmaps", {
+        method: "POST", signal: controller.current.signal, body: { prompt, file_id: file?.id },
+      });
+      setMessages((list) => [...list, message("map", "", { note: true, map })]);
+    } catch (error) {
+      const stopped = error.name === "AbortError";
+      setMessages((list) => [...list, message("ai", stopped
+        ? "Stopped. If the mind map was almost ready, you may still find it in Mind Maps."
+        : error.message, { note: true })]);
+      if (!stopped) setInput(prompt);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateMap = (map) =>
+    setMessages((list) => list.map((m) => (m.map?.map_id === map.map_id ? { ...m, map } : m)));
+
+  const askAbout = (question) => {
+    setMode("chat");
+    setInput(question);
+  };
+
   const send = async () => {
+    if (!canSend || loading) return;
+    if (mode === "mindmap") return makeMap();
     const text = input.trim();
-    if (!text || loading) return;
     // Signed-out chats are not saved, so the browser sends the recent turns itself.
     const history = user
       ? undefined
@@ -80,9 +119,9 @@ export default function Chat() {
         signal: controller.current.signal,
         body: {
           message: text,
-          mode: documentMode ? "document" : "chat",
+          mode,
           conversation_id: conversationId,
-          file_id: documentMode && fileId ? fileId : undefined,
+          file_id: mode === "document" && fileId ? fileId : undefined,
           history,
         },
       });
@@ -113,8 +152,9 @@ export default function Chat() {
       const saved = await uploadPdf("/documents", file);
       setDocuments((list) => [saved, ...list]);
       setFileId(saved.id);
-      setDocumentMode(true);
-      setMessages((list) => [...list, message("ai", `**${saved.name}** is ready. Ask me anything about it.`, { note: true })]);
+      const forMap = mode === "mindmap";
+      if (!forMap) setMode("document");
+      setMessages((list) => [...list, message("ai", `**${saved.name}** is ready. ${forMap ? "Say what the mind map should focus on, or just press send." : "Ask me anything about it."}`, { note: true })]);
     } catch (error) {
       notify(error.message, "danger");
     } finally {
@@ -124,7 +164,7 @@ export default function Chat() {
 
   const edit = (id) => {
     const found = messages.find((m) => m.id === id);
-    if (found) setInput(found.text);
+    if (found) setInput(found.draft ?? found.text);
   };
 
   const name = user?.user_metadata?.full_name;
@@ -139,7 +179,16 @@ export default function Chat() {
             {!user && <p className="text-white-50">You can chat without an account. Sign in to save chats and study your documents.</p>}
           </div>
 
-          {messages.map((m) => (
+          {messages.map((m) => m.type === "map" ? (
+            <div key={m.id} className="chat-map fade-in-down">
+              <div className="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                <strong>Your mind map is ready and saved in Mind Maps.</strong>
+                <Link to={`/mindmaps/${m.map.map_id}`} className="text-warning">Open full page</Link>
+              </div>
+              {m.map.partial && <p className="small text-white-50 mb-2">This document is long, so the map is based on excerpts from start to end.</p>}
+              <MindMap map={m.map} onChange={updateMap} onAsk={askAbout} />
+            </div>
+          ) : (
             <div key={m.id} className={`chat-response ${m.type}`}>
               {m.type === "user" ? (
                 <>
@@ -167,16 +216,16 @@ export default function Chat() {
           {(loading || uploading) && (
             <div className="chat-response ai" role="status">
               <span className="spinner-border spinner-border-sm me-2" />
-              {uploading ? "Reading your document..." : "Recallo is thinking..."}
+              {uploading ? "Reading your document..." : mode === "mindmap" ? "Drawing your mind map..." : "Recallo is thinking..."}
             </div>
           )}
         </div>
 
-        {documentMode && documents.length > 0 && (
+        {mode !== "chat" && documents.length > 0 && (
           <label className="doc-picker small">
             <span className="me-2">Document</span>
             <select className="form-select form-select-sm" value={fileId} onChange={(e) => setFileId(e.target.value)}>
-              <option value="">All documents (summaries use the newest)</option>
+              <option value="">{mode === "mindmap" ? "No document, only my message" : "All documents (summaries use the newest)"}</option>
               {documents.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
             </select>
           </label>
@@ -189,8 +238,9 @@ export default function Chat() {
           onStop={() => controller.current?.abort()}
           loading={loading}
           uploading={uploading}
-          documentMode={documentMode}
-          setDocumentMode={setDocumentMode}
+          mode={mode}
+          setMode={setMode}
+          canSend={canSend}
           canUseDocuments={!!user}
           onFile={upload}
         />

@@ -2,8 +2,10 @@ import TextareaAutosize from "react-textarea-autosize";
 import { Ban, MoveUpRight } from "lucide-react";
 import FileUpload from "./FileUpload";
 
+const MODES = [["chat", "Chat"], ["document", "Doc"], ["mindmap", "Mind Map"]];
+
 export default function ChatInput({
-  input, setInput, onSend, onStop, loading, uploading, documentMode, setDocumentMode, canUseDocuments, onFile,
+  input, setInput, onSend, onStop, loading, uploading, mode, setMode, canSend, canUseDocuments, onFile,
 }) {
   return (
     <div className="chat-input-section">
@@ -11,9 +13,9 @@ export default function ChatInput({
         <TextareaAutosize
           rows={1}
           maxRows={8}
-          maxLength={8000}
+          maxLength={mode === "mindmap" ? 2000 : 8000}
           aria-label="Your message"
-          placeholder="What would you like to ask me today?😄"
+          placeholder={mode === "mindmap" ? "What do you want to study, and how much time do you have?" : "What would you like to ask me today?😄"}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -30,19 +32,14 @@ export default function ChatInput({
           {canUseDocuments && (
             <>
               <FileUpload onFile={onFile} disabled={uploading} />
-              <div className="mode-toggle ms-2">
-                <input
-                  type="checkbox"
-                  id="modeSwitch"
-                  aria-label="Document mode"
-                  checked={documentMode}
-                  onChange={() => setDocumentMode(!documentMode)}
-                />
-                <label htmlFor="modeSwitch" className="toggle-label">
-                  <span className="toggle-left">Chat</span>
-                  <span className="toggle-right">Doc</span>
-                  <span className="toggle-ball"></span>
-                </label>
+              <div className="mode-toggle ms-2" role="radiogroup" aria-label="Chat mode">
+                {MODES.map(([value, label]) => (
+                  <label key={value} className={mode === value ? "active" : ""}>
+                    <input type="radio" name="chat-mode" className="visually-hidden" value={value}
+                      checked={mode === value} disabled={loading} onChange={() => setMode(value)} />
+                    {label}
+                  </label>
+                ))}
               </div>
             </>
           )}
@@ -53,7 +50,7 @@ export default function ChatInput({
               <Ban color="#ffffff" />
             </button>
           )}
-          <button type="button" className="send-button btn btn-cs btn-otl" onClick={onSend} disabled={loading || !input.trim()} aria-label="Send">
+          <button type="button" className="send-button btn btn-cs btn-otl" onClick={onSend} disabled={loading || !canSend} aria-label="Send">
             <MoveUpRight />
           </button>
         </div>

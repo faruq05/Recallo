@@ -1,6 +1,9 @@
 from datetime import date
 
+import pytest
+
 from recallo.config import ConfigError, Settings
+from recallo.errors import ApiError
 from recallo.services import documents, emails, exams, reviews, topics
 from recallo.services.pdf import split_text
 
@@ -80,3 +83,27 @@ def test_missing_settings_are_named():
         assert "GROQ_API_KEY" in str(error) and ".env.example" in str(error)
     else:
         raise AssertionError("expected ConfigError")
+
+
+def test_unreadable_ai_json_is_asked_for_again(monkeypatch):
+    from recallo.services import ai
+
+    class Reply:
+        headers: dict = {}
+
+        def __init__(self, status, body):
+            self.status_code, self.ok, self.body = status, status == 200, body
+
+        def json(self):
+            return self.body
+
+    bad = Reply(400, {"error": {"code": "json_validate_failed"}})
+    good = Reply(200, {"choices": [{"message": {"content": '{"a": 1}'}}]})
+    replies = [bad, good]
+    monkeypatch.setattr(ai.requests, "post", lambda *args, **kwargs: replies.pop(0))
+    model = ai.ChatModel(Settings("http://db", "k", "k", "k"))
+    assert model.ask_json("system", "prompt") == {"a": 1}
+    replies[:] = [bad] * 3
+    with pytest.raises(ApiError) as error:
+        model.ask_json("system", "prompt")
+    assert error.value.status == 502 and not replies

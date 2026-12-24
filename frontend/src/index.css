@@ -996,61 +996,10 @@ canvas {
 }
 
 /* Container */
-.mode-toggle {
-  position: relative;
-  width: 140px;
-  height: 25px;
-}
-
-.mode-toggle input {
-  display: none;
-}
-
-.toggle-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background-color: var(--cs-border);
-  border-radius: 20px;
-  cursor: pointer;
-  height: 100%;
-  padding: 0 5px;
-  font-size: 14px;
-  font-weight: 500;
-  box-sizing: border-box;
-  color: var(--cs-backdrop);
-  position: relative;
-  font-weight: var(--font-weight-medium);
-}
-
-.toggle-left,
-.toggle-right {
-  width: 50%;
-  text-align: center;
-  z-index: 2;
-  transition: color 0.3s;
-}
-
-.toggle-ball {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 50%;
-  height: calc(100% - 4px);
-  background-color: var(--cs-hover);
-  border-radius: 20px;
-  transition: left 0.3s;
-  z-index: 1;
-}
-
-.mode-toggle input:checked + .toggle-label .toggle-ball {
-  left: 50%;
-}
-
-.mode-toggle input:checked + .toggle-label .toggle-left,
-.mode-toggle input:not(:checked) + .toggle-label .toggle-right {
-  color: var(--cs-hover);
-}
+.mode-toggle { display: flex; padding: 2px; border-radius: 20px; background-color: var(--cs-border); }
+.mode-toggle label { padding: 1px 12px; border-radius: 20px; font-size: 14px; font-weight: var(--font-weight-medium); color: var(--cs-white); white-space: nowrap; cursor: pointer; transition: background-color .3s; }
+.mode-toggle label.active { background-color: var(--cs-hover); color: var(--cs-black); }
+.mode-toggle label:focus-within:has(:focus-visible) { outline: 2px solid var(--cs-white); }
 
 /* ===== App layout (v4) ===== */
 .page { padding: 3.5rem 1rem 2rem; min-height: 100vh; }
