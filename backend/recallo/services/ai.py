@@ -20,6 +20,14 @@ STYLE = (
 BUSY = "The AI service is busy or has reached its free limit. Please try again in a minute."
 
 
+class Busy(ApiError):
+    """The free limit is used up for the moment. `retry_after` is how many seconds to wait."""
+
+    def __init__(self, retry_after: float = 30):
+        super().__init__(BUSY, 503)
+        self.retry_after = max(1, min(int(retry_after) + 1, 3600))
+
+
 class UnreadableReply(ApiError):
     """The model did not produce valid JSON. Groq reports this as a 400."""
 
@@ -48,14 +56,14 @@ def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: i
         if code == "json_validate_failed":
             raise UnreadableReply
         retryable = status == 0 or status == 429 or status >= 500
-        if not retryable or attempt == attempts:
-            log.error("AI request gave up with status %s %s", status, code)
-            raise ApiError(BUSY, 503)
         try:
             wait = float(response.headers.get("retry-after", "")) if response is not None else 2 ** attempt
         except ValueError:
             wait = 2 ** attempt
-        if wait > 20:
+        if not retryable or attempt == attempts or wait > 20:
+            log.error("AI request gave up with status %s %s", status, code)
+            if status == 429:
+                raise Busy(max(wait, 20))
             raise ApiError(BUSY, 503)
         time.sleep(wait)
     raise ApiError(BUSY, 503)

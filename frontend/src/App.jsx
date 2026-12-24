@@ -28,6 +28,10 @@ const MindMapDetail = lazy(() => import("./pages/MindMapDetail"));
 const Calendar = lazy(() => import("./pages/Calendar"));
 const Library = lazy(() => import("./pages/Library"));
 const Materials = lazy(() => import("./pages/Materials"));
+const Research = lazy(() => import("./pages/Research"));
+const ResearchContainer = lazy(() => import("./pages/ResearchContainer"));
+const ResearchGenerate = lazy(() => import("./pages/ResearchGenerate"));
+const ResearchReport = lazy(() => import("./pages/ResearchReport"));
 const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -70,6 +74,10 @@ function App() {
                   <Route path="/calendar" element={<Calendar />} />
                   <Route path="/library" element={<Library />} />
                   <Route path="/materials/:fileId" element={<Materials />} />
+                  <Route path="/research" element={<Research />} />
+                  <Route path="/research/:containerId" element={<ResearchContainer />} />
+                  <Route path="/research/:containerId/new/:kind" element={<ResearchGenerate />} />
+                  <Route path="/research/reports/:reportId" element={<ResearchReport />} />
                   <Route path="/settings" element={<Settings />} />
                 </Route>
               </Route>

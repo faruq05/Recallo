@@ -26,6 +26,7 @@ export async function api(path, { method = "GET", body, form, signal } = {}) {
   if (!response.ok) {
     const error = new Error(result?.error || "Something went wrong. Please try again.");
     error.status = response.status;
+    error.retryAfter = result?.retry_after;
     throw error;
   }
   return result;

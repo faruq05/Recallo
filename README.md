@@ -60,6 +60,16 @@ npm run dev
 
 Open <http://localhost:5173>.
 
+## Research Workspace
+
+The **Research** button in the sidebar opens containers of research papers (PDF, up to 10 MB each) with
+six reports: paper analysis, literature matrix, research gaps, topic ideas, paper comparison and
+methodology. Reports are saved, editable and export to PDF (through the browser's print window),
+Word, and for the matrix, CSV and Excel.
+
+Groq's free plan only allows a few thousand words a minute, so a paper is read in small steps the
+first time it is used, and reports show their progress. Reading keeps working from where it stopped.
+
 ## Tests
 
 The tests use a real local database, so they need [Docker Desktop](https://www.docker.com/) and the

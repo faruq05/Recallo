@@ -18,6 +18,9 @@
 .nav-item:hover { background: var(--line-soft); color: var(--ink-strong); }
 .nav-item:hover svg { transform: scale(1.12) rotate(-4deg); }
 .nav-item.active { border-color: var(--line-soft); background: var(--surface-3); color: var(--accent); font-weight: 500; }
+.research-link { display: flex; align-items: center; justify-content: center; gap: .6rem; flex-shrink: 0; min-height: 46px; border: 1px solid var(--gold); border-radius: var(--r-md); background: linear-gradient(135deg, #edb43742, #edb4370d 55%, #edb43733); box-shadow: 0 0 18px -6px var(--gold); color: var(--accent); font-weight: 700; letter-spacing: .01em; transition: box-shadow var(--enter), background-color var(--quick), color var(--quick); }
+.research-link:hover { color: var(--ink-strong); box-shadow: 0 0 24px -4px var(--gold); }
+.research-link.active { background: linear-gradient(135deg, #ffd673, var(--gold) 55%, var(--gold-hover)); color: var(--black); }
 .sidebar-foot { display: flex; align-items: center; gap: .25rem; padding-top: .75rem; border-top: 1px solid var(--line-soft); }
 .me { display: flex; align-items: center; gap: .65rem; flex: 1; min-width: 0; padding: .3rem; border-radius: var(--r-md); }
 .me:hover { background: var(--line-soft); }

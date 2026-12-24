@@ -1,6 +1,6 @@
 import { NavLink, Link, useLocation } from "react-router-dom";
 import {
-  BookOpen, CalendarDays, ChartNoAxesCombined, CircleCheckBig, Files, FolderArchive, GalleryHorizontalEnd, ListTodo, MessageCircle, Network,
+  BookOpen, CalendarDays, ChartNoAxesCombined, CircleCheckBig, Files, FolderArchive, GalleryHorizontalEnd, ListTodo, MessageCircle, Microscope, Network,
   PanelLeftClose, PanelLeftOpen, Plus, Settings, Timer, TrendingUp,
 } from "lucide-react";
 import Brand from "./Brand";
@@ -67,6 +67,12 @@ export default function Sidebar({ open, collapsed, onToggle, onClose, historyVer
             <Link to="/signin" className="btn btn-ghost btn-sm">Sign in</Link>
           </div>
         </div>
+      )}
+
+      {user && (
+        <NavLink to="/research" className="research-link" title="Research Workspace" onClick={onClose}>
+          <Microscope size={19} /><span className="label">Research</span>
+        </NavLink>
       )}
 
       <div className="sidebar-foot">
