@@ -3,7 +3,7 @@ from flask import Blueprint, g, jsonify, request
 
 from ..auth import login_required
 from ..errors import ApiError
-from ..services import exams, history, reviews, topics
+from ..services import exams, history, materials, reviews, topics
 from ..services.limits import use_ai
 from ..web import as_uuid, json_body, read_pdf_upload, services
 
@@ -18,6 +18,12 @@ def create_topics():
     count = topics.create_topics(services(), g.user.id, name, data)
     return jsonify({"message": f"Created {count} topic{'s' if count != 1 else ''} from {name}.",
                     "count": count}), 201
+
+
+@bp.post("/topics/<uuid:topic_id>/materials")
+@login_required
+def study_materials(topic_id):
+    return jsonify(materials.study_materials(services(), g.user, str(topic_id)))
 
 
 @bp.post("/reviews/refresh")

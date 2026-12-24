@@ -1,0 +1,6 @@
+.study-materials li + li { margin-top: .6rem; }
+.study-video { display: flex; gap: .6rem; color: var(--cs-white); text-decoration: none; }
+.study-video img { width: 96px; height: 54px; flex-shrink: 0; object-fit: cover; border-radius: 6px; background: var(--cs-dark-bg); }
+.study-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.study-video:hover .study-title, .study-link:hover { color: var(--cs-primary); }
+.study-link { display: inline-flex; align-items: center; gap: .4rem; color: var(--cs-white); }
