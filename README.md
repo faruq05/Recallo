@@ -4,7 +4,7 @@ An AI study companion. Upload a PDF, get topics with summaries, take timed exams
 mistakes with flashcards, and come back when spaced repetition says it is time. Turn a PDF or a
 request into an interactive mind map to study from, and
 see your to-dos on a calendar. You can also chat with an AI tutor or ask
-questions about your own documents. Each topic also links to YouTube videos about it, and
+questions about your own documents. Each topic also recommends YouTube videos for the concepts it teaches, and
 every PDF you upload is kept in a library where you can open, rename or delete it. You can
 pin parts of a chat and jump back to them.
 
@@ -89,10 +89,10 @@ choose **New > Blueprint**, pick this repository and fill in the values it asks 
    add `<website address>/signin` to the redirect URLs.
 2. For Google or GitHub sign-in, enable the provider in Supabase.
 3. For emails, add a [Brevo](https://www.brevo.com) API key and verified sender to the API service.
-4. For real videos under each topic, create a free
+4. For video recommendations under each topic, create a free
    [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) key
-   and set `YOUTUBE_API_KEY` on the API service (100 new topics a day). Without it, topics show
-   YouTube search links.
+   and set `YOUTUBE_API_KEY` on the API service (100 concept searches a day, up to 12 per PDF;
+   results are saved). Without it, each concept links to a YouTube search.
 5. For daily reminders, add the repository variable `RECALLO_API_URL` and the secret
    `RECALLO_CRON_SECRET` (the `CRON_SECRET` value from Render) on GitHub.
 

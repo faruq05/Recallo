@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { FileText, FileUp, FolderArchive, Search, SearchX, Timer, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { FileText, FileUp, FolderArchive, PlayCircle, Search, SearchX, Timer, X } from "lucide-react";
 import EmptyState from "../components/EmptyState";
 import FileUpload from "../components/FileUpload";
 import IconButton from "../components/IconButton";
@@ -115,10 +115,15 @@ export default function Topics() {
                 <section key={group.fileId}>
                   <div className="group-head">
                     <h2><FileText size={20} />{group.fileName}</h2>
-                    <button type="button" className="btn btn-sm btn-ghost"
-                      onClick={() => archiveWhere("file_id", group.fileId, `Archive all topics under "${group.fileName}"?`)}>
-                      <FolderArchive size={16} /> Archive module
-                    </button>
+                    <div className="row-flex wrap">
+                      <Link to={`/materials/${group.fileId}`} className="btn btn-sm btn-ghost">
+                        <PlayCircle size={16} /> Study materials
+                      </Link>
+                      <button type="button" className="btn btn-sm btn-ghost"
+                        onClick={() => archiveWhere("file_id", group.fileId, `Archive all topics under "${group.fileName}"?`)}>
+                        <FolderArchive size={16} /> Archive module
+                      </button>
+                    </div>
                   </div>
                   <div className="card-grid">
                     {group.topics.map((topic, i) => (
