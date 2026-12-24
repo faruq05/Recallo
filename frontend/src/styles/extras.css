@@ -58,6 +58,8 @@
   .calendar-card.status-on_hold { background: var(--muted); }
   .calendar-card.late { background: var(--danger); }
   .panel.library-row { flex-wrap: wrap; }
+  /* The buttons get their own line, so the file name has the whole row. */
+  .library-main { flex-basis: calc(100% - 4.5rem); }
   .library-actions { margin-left: auto; }
   .btn.pins-button { top: .4rem; right: .6rem; }
 }

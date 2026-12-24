@@ -9,6 +9,14 @@ import requests
 from ..errors import ApiError
 
 log = logging.getLogger(__name__)
+# How every answer a student reads should be laid out.
+STYLE = (
+    "Format the answer in Markdown so it is easy to scan. Start with a direct answer in a sentence or two. "
+    "For anything longer, use short ## or ### headings, short paragraphs, and bulleted or numbered lists. "
+    "Put key terms in **bold** and use *italics* sparingly. Put code, commands and program output in fenced "
+    "code blocks that name the language, and use `backticks` for names inside a sentence. Use a table only "
+    "to compare things, with short cells. Keep a simple question's answer short, without headings. "
+    "Do not use HTML.")
 BUSY = "The AI service is busy or has reached its free limit. Please try again in a minute."
 
 

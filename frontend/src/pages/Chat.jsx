@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
+import Markdown from "../components/Markdown";
 import { ArrowRight, Check, Copy, FileText, Pencil, Pin } from "lucide-react";
 import ChatInput from "../components/ChatInput";
 import IconButton from "../components/IconButton";
@@ -296,7 +296,7 @@ export default function Chat() {
             <article key={m.id} className="answer-row rise">
               <img src="/favicon.png" alt="Recallo" className="answer-mark" />
               <div className="answer-body">
-                <div className="markdown" data-pin-message={m.logId} data-pin-role="ai"><ReactMarkdown>{m.text}</ReactMarkdown></div>
+                <div className="markdown" data-pin-message={m.logId} data-pin-role="ai"><Markdown>{m.text}</Markdown></div>
                 {!m.note && <CopyButton text={m.text} />}
               </div>
             </article>

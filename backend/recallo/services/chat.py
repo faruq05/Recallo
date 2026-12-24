@@ -3,11 +3,12 @@ from datetime import datetime, timezone
 
 from ..errors import ApiError
 from . import documents
+from .ai import STYLE
 
 SYSTEM_PROMPT = (
     "You are Recallo, an AI study companion. Explain things clearly and in a friendly tone, as to a "
     "student. Break hard topics into steps and use real-life examples. When useful, suggest what to "
-    "search for on YouTube to learn more, without inventing links. Use Markdown.")
+    "search for on YouTube to learn more, without inventing links. " + STYLE)
 HISTORY_TURNS = 8
 MAX_MESSAGE = 8000
 
