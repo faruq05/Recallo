@@ -42,6 +42,14 @@ def _error_code(response) -> str:
         return ""
 
 
+def _error_text(response) -> str:
+    """The provider's own explanation, such as which limit was hit. It holds no user content."""
+    try:
+        return str(response.json()["error"]["message"])[:300]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
 def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: int = 3) -> dict:
     for attempt in range(1, attempts + 1):
         try:
@@ -52,6 +60,9 @@ def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: i
         if response is not None and response.ok:
             return response.json()
         status = response.status_code if response is not None else 0
+        if status in (401, 403):
+            log.error("AI provider rejected the API key with status %s: %s", status, _error_text(response))
+            raise ApiError("The AI service rejected Recallo's API key. The site owner needs to replace it.", 503)
         code = _error_code(response) if status == 400 else ""
         if code == "json_validate_failed":
             raise UnreadableReply
@@ -61,7 +72,7 @@ def _post(url: str, headers: dict, payload: dict, timeout: int = 60, attempts: i
         except ValueError:
             wait = 2 ** attempt
         if not retryable or attempt == attempts or wait > 20:
-            log.error("AI request gave up with status %s %s", status, code)
+            log.error("AI request gave up with status %s %s: %s", status, code, _error_text(response))
             if status == 429:
                 raise Busy(max(wait, 20))
             raise ApiError(BUSY, 503)

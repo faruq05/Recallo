@@ -107,3 +107,19 @@ def test_unreadable_ai_json_is_asked_for_again(monkeypatch):
     with pytest.raises(ApiError) as error:
         model.ask_json("system", "prompt")
     assert error.value.status == 502 and not replies
+
+
+def test_a_rejected_api_key_is_not_reported_as_busy(monkeypatch):
+    from recallo.errors import ApiError
+    from recallo.services import ai
+
+    class Rejected:
+        ok, status_code, headers = False, 401, {}
+
+        def json(self):
+            return {"error": {"message": "Invalid API Key"}}
+
+    monkeypatch.setattr(ai.requests, "post", lambda *a, **k: Rejected())
+    with pytest.raises(ApiError) as error:
+        ai._post("http://x", {}, {})
+    assert "API key" in error.value.message
