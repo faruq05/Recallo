@@ -202,6 +202,8 @@ Optional:
 
 - **Google or GitHub sign-in:** enable the provider in Supabase.
 - **Emails:** add `BREVO_API_KEY` and `MAIL_FROM` to the API service. Brevo is used first when both it and SMTP are set.
+- **Sign-up and password reset emails:** Supabase sends these, not the API. Its built-in mail is only for testing, so
+  add your mail account in Supabase under **Authentication > Emails > SMTP Settings**. This works on every Render plan.
 - **Videos:** add `YOUTUBE_API_KEY` to the API service.
 - **Daily reminders:** on GitHub add the repository variable `RECALLO_API_URL` and the secret
   `RECALLO_CRON_SECRET` (the `CRON_SECRET` value from Render).

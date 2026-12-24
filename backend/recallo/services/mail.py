@@ -1,4 +1,5 @@
-"""Email for exam results and reminders.
+"""Email for exam results, reminders and admin invitations. Supabase sends the sign-up and
+password reset emails itself.
 
 Three ways to send, tried in this order:
 1. Brevo's web API (BREVO_API_KEY and MAIL_FROM), for free hosting.
@@ -8,6 +9,7 @@ Render's free plan blocks outgoing SMTP, so options 2 and 3 work on your PC only
 """
 import logging
 import smtplib
+import ssl
 import threading
 from email.message import EmailMessage
 
@@ -70,20 +72,22 @@ class Mailer:
     def _smtp(self, to, subject, html):
         s = self.settings
         message = _message(s.mail_from or s.smtp_user, to, subject, html)
+        # Checks the server's certificate, which smtplib does not do by itself.
+        context = ssl.create_default_context()
         if s.smtp_port == 465:
-            with smtplib.SMTP_SSL(s.smtp_host, 465, timeout=20) as smtp:
+            with smtplib.SMTP_SSL(s.smtp_host, 465, timeout=20, context=context) as smtp:
                 smtp.login(s.smtp_user, s.smtp_password)
                 smtp.send_message(message)
             return
         with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=context)
             smtp.login(s.smtp_user, s.smtp_password)
             smtp.send_message(message)
 
     def _gmail(self, to, subject, html):
         message = _message(self.settings.gmail_user, to, subject, html)
         with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as smtp:
-            smtp.starttls()
+            smtp.starttls(context=ssl.create_default_context())
             smtp.login(self.settings.gmail_user, self.settings.gmail_app_password)
             smtp.send_message(message)
 

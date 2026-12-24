@@ -1,5 +1,6 @@
 """Email settings and the three ways of sending. No real server is contacted."""
 import smtplib
+import ssl
 
 import pytest
 
@@ -17,10 +18,12 @@ def settings(**overrides):
 class FakeSMTP:
     """Records what the code would send to a mail server."""
     calls = []
+    contexts = []
 
-    def __init__(self, host, port, timeout=None):
+    def __init__(self, host, port, timeout=None, context=None):
         self.host, self.port = host, port
         FakeSMTP.calls.append(("connect", host, port))
+        FakeSMTP.contexts.append(context)
 
     def __enter__(self):
         return self
@@ -28,8 +31,9 @@ class FakeSMTP:
     def __exit__(self, *exc):
         return False
 
-    def starttls(self):
+    def starttls(self, context=None):
         FakeSMTP.calls.append(("starttls",))
+        FakeSMTP.contexts.append(context)
 
     def login(self, user, password):
         FakeSMTP.calls.append(("login", user, password))
@@ -41,6 +45,7 @@ class FakeSMTP:
 @pytest.fixture()
 def fake_smtp(monkeypatch):
     FakeSMTP.calls = []
+    FakeSMTP.contexts = []
     monkeypatch.setattr(smtplib, "SMTP", FakeSMTP)
     monkeypatch.setattr(smtplib, "SMTP_SSL", FakeSMTP)
     return FakeSMTP
@@ -93,6 +98,18 @@ def test_smtp_sender_defaults_to_login_address(fake_smtp):
     m = mail.Mailer(settings(smtp_host="mail.example.com", smtp_user="me@example.com", smtp_password="pw"))
     m.send("student@example.com", "Hi", "<p>x</p>")
     assert ("send", "me@example.com", "student@example.com", "Hi") in fake_smtp.calls
+
+
+@pytest.mark.parametrize("account", [
+    dict(smtp_host="mail.example.com", smtp_port=587, smtp_user="me@example.com", smtp_password="pw"),
+    dict(smtp_host="mail.example.com", smtp_port=465, smtp_user="me@example.com", smtp_password="pw"),
+    dict(gmail_user="me@gmail.com", gmail_app_password="pw"),
+])
+def test_the_mail_server_certificate_is_checked(fake_smtp, account):
+    assert mail.Mailer(settings(**account)).send("student@example.com", "Hi", "<p>x</p>") is True
+    # The last context is the one the password is sent under.
+    context = fake_smtp.contexts[-1]
+    assert context.verify_mode == ssl.CERT_REQUIRED and context.check_hostname
 
 
 def test_smtp_failure_is_logged_not_raised(monkeypatch):
