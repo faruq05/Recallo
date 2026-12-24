@@ -4,6 +4,7 @@ import { ArrowLeft, Trash2 } from "lucide-react";
 import EditableTitle from "../components/EditableTitle";
 import IconButton from "../components/IconButton";
 import MindMap from "../components/MindMap";
+import NodeChat from "../components/NodeChat";
 import Spinner from "../components/Spinner";
 import { read } from "../lib/data";
 import { supabase } from "../lib/supabase";
@@ -14,10 +15,13 @@ export default function MindMapDetail() {
   const navigate = useNavigate();
   const { notify, confirm } = useFeedback();
   const [map, setMap] = useState(null);
+  // The box being asked about in the small chat window.
+  const [asked, setAsked] = useState(null);
 
   useEffect(() => {
     let current = true;
     setMap(null);
+    setAsked(null);
     read(supabase.from("mind_maps").select("*").eq("map_id", mapId).maybeSingle())
       .then((found) => {
         if (!current) return;
@@ -62,7 +66,8 @@ export default function MindMapDetail() {
         </div>
         <IconButton label="Delete mind map" className="danger" onClick={remove}><Trash2 size={18} /></IconButton>
       </div>
-      <MindMap key={map.map_id} map={map} onChange={setMap} onAsk={(draft) => navigate("/chat", { state: { draft } })} />
+      <MindMap key={map.map_id} map={map} onChange={setMap} onAsk={setAsked} />
+      <NodeChat asked={asked} onClose={() => setAsked(null)} />
     </div>
   );
 }
