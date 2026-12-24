@@ -20,6 +20,9 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      # Optional backup for text answers: https://openrouter.ai
+      - key: OPENROUTER_API_KEY
+        sync: false
       - key: ALLOWED_ORIGINS
         fromService:
           type: web
