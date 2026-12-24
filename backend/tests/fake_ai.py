@@ -14,6 +14,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 counter = itertools.count(1)
 requests_seen: list = []
+videos: dict = {}
+
+
+def fake_video(video_id: str) -> dict:
+    """Five results per search. The fifth is a short clip, and later ones are more popular."""
+    query, n = videos[video_id]
+    return {"id": video_id,
+            "snippet": {"title": f"{query} &amp; lesson {n}", "channelTitle": "Sample channel",
+                        "description": f"{query} worked through step by step."},
+            "contentDetails": {"duration": "PT45S" if n == 5 else "PT1H2M3S" if n == 4 else f"PT{n * 7}M5S"},
+            "statistics": {"viewCount": str(n * 10_000), "likeCount": str(n * 400)}}
 
 
 def embed(text: str) -> list:
@@ -40,6 +51,11 @@ def answer(body: dict) -> str:
         sections = re.findall(r"### Section (\d+)\n\s*(\S+(?: \S+){0,3})", prompt)
         return json.dumps({"topics": [{"section": int(n), "title": words.strip(".,")[:40],
                                        "summary": f"About {words}."} for n, words in sections]})
+    if "study search plan" in system:
+        concepts = [{"section": int(n), "name": f"{title} {part}"[:80], "keywords": title.lower().split()[:3],
+                     "level": "introductory", "query": f"{title} {part} explained"}
+                    for n, title in re.findall(r"### Section (\d+): (.+)", prompt) for part in ("basics", "practice")]
+        return json.dumps({"concepts": concepts})
     if "study plans as mind maps" in system:
         nodes = []
         for n in range(1, 5):
@@ -66,10 +82,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        data = json.dumps({"items": [
-            {"id": {"videoId": f"video{n}abcde"}, "snippet": {
-                "title": f"Lesson {n} &amp; more", "channelTitle": "Sample channel"}}
-            for n in range(1, 4)]}).encode()
+        if urlparse(self.path).path.endswith("/videos"):
+            items = [fake_video(video_id) for video_id in query["id"][0].split(",")]
+        else:
+            key = hashlib.md5(query["q"][0].encode()).hexdigest()[:8]
+            videos.update({f"{key}{n:03d}": (query["q"][0], n) for n in range(1, 6)})
+            items = [{"id": {"videoId": f"{key}{n:03d}"}} for n in range(1, 6)]
+        data = json.dumps({"items": items}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data)))

@@ -27,6 +27,7 @@ const MindMaps = lazy(() => import("./pages/MindMaps"));
 const MindMapDetail = lazy(() => import("./pages/MindMapDetail"));
 const Calendar = lazy(() => import("./pages/Calendar"));
 const Library = lazy(() => import("./pages/Library"));
+const Materials = lazy(() => import("./pages/Materials"));
 const Settings = lazy(() => import("./pages/Settings"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
@@ -68,6 +69,7 @@ function App() {
                   <Route path="/mindmaps/:mapId" element={<MindMapDetail />} />
                   <Route path="/calendar" element={<Calendar />} />
                   <Route path="/library" element={<Library />} />
+                  <Route path="/materials/:fileId" element={<Materials />} />
                   <Route path="/settings" element={<Settings />} />
                 </Route>
               </Route>
