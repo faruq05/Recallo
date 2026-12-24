@@ -1,5 +1,5 @@
 import React from "react";
-import { ListTodo, FileSliders, ListTree, Network, Notebook, ChartPie, BookOpenCheck, FolderArchive, History, User, Cog  } from 'lucide-react';
+import { CalendarDays, ListTodo, FileSliders, ListTree, Network, Notebook, ChartPie, BookOpenCheck, FolderArchive, History, User, Cog  } from 'lucide-react';
 import recalloLogo from "../assets/recallo.png";
 import { Link, useLocation } from "react-router-dom";
 import { EqualApproximately } from "lucide-react";
@@ -7,6 +7,7 @@ import { MessageCircle } from "lucide-react";
 
 const menuItems = [
   { icon: <ListTodo />, label: "To-Do List", path: "/todo" },
+  { icon: <CalendarDays />, label: "Calendar", path: "/calendar" },
   // { icon: <FileSliders />, label: "Your Resources", path: "/resource" },
   { icon: <ListTree />, label: "Create Topics", path: "/topics" },
   { icon: <Network />, label: "Mind Maps", path: "/mindmaps" },

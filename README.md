@@ -2,7 +2,8 @@
 
 An AI study companion. Upload a PDF, get topics with summaries, take timed exams, review your
 mistakes with flashcards, and come back when spaced repetition says it is time. Turn a PDF or a
-request into an interactive mind map to study from. You can also chat with an AI tutor or ask
+request into an interactive mind map to study from, and
+see your to-dos on a calendar. You can also chat with an AI tutor or ask
 questions about your own documents.
 
 ## How it is built

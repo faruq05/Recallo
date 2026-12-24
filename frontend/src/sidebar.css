@@ -7,7 +7,9 @@
   background-color: #1a1a1a42;
   backdrop-filter: blur(5px);
   height: 100vh;
-  overflow: hidden;
+  height: 100dvh;
+  overflow: hidden auto;
+  scrollbar-width: thin;
   color: var(--cs-white);
   padding: 30px 20px;
   display: flex;
@@ -158,4 +160,14 @@ color: var(--cs-white)!important;
 
 .chat_return:hover .cicon{
 color: var(--cs-white)!important;
+}
+
+/* The menu must not be squashed when it is taller than the screen. */
+.sidebar > * { flex-shrink: 0; }
+
+@media (max-height: 900px) {
+  .sidebar { padding-top: 15px; padding-bottom: 10px; }
+  .sidebar-menu, .profile_section { margin: 1rem 0 0; gap: 6px; }
+  .sidebar-menu li, .profile_section li { padding: 6px 10px; }
+  .sidebar-menu li.mb-3 { margin-bottom: 0 !important; }
 }
