@@ -15,6 +15,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 counter = itertools.count(1)
 requests_seen: list = []
 videos: dict = {}
+# Models that answer with a quota error, for trying out the fallback.
+# From the command line: python tests/fake_ai.py 8099 openai/gpt-oss-120b
+limited: set = set()
 
 
 def fake_video(video_id: str) -> dict:
@@ -98,7 +101,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         requests_seen.append(body)
-        if self.path.endswith("/chat/completions"):
+        gemini = re.search(r"/models/([^/:]+):generateContent$", self.path)
+        model = gemini.group(1) if gemini else body.get("model")
+        if model in limited:
+            data = json.dumps({"error": {"message": f"Quota exceeded for {model}", "code": 429}}).encode()
+            self.send_response(429)
+            self.send_header("Retry-After", "120")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        if gemini:
+            system = body.get("systemInstruction", {}).get("parts", [{"text": ""}])[0]["text"]
+            messages = [{"role": "system", "content": system}] if system else []
+            messages += [{"role": "assistant" if c["role"] == "model" else "user",
+                          "content": c["parts"][0]["text"]} for c in body["contents"]]
+            text = answer({"messages": messages})
+            reply = {"candidates": [{"content": {"parts": [{"text": text}]}}]}
+        elif self.path.endswith("/chat/completions"):
             reply = {"choices": [{"message": {"role": "assistant", "content": answer(body)}}]}
         else:
             reply = {"embeddings": [{"values": embed(r["content"]["parts"][0]["text"])} for r in body["requests"]]}
@@ -120,5 +140,6 @@ def start(port: int = 0) -> str:
 
 
 if __name__ == "__main__":
+    limited.update(sys.argv[2:])
     print(start(int(sys.argv[1]) if len(sys.argv) > 1 else 8099), flush=True)
     threading.Event().wait()

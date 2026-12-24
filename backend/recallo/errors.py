@@ -17,7 +17,10 @@ class ApiError(Exception):
 def register_error_handlers(app):
     @app.errorhandler(ApiError)
     def api_error(error):
-        return jsonify({"error": error.message}), error.status
+        body = {"error": error.message}
+        if getattr(error, "retry_after", None):
+            body["retry_after"] = error.retry_after
+        return jsonify(body), error.status
 
     @app.errorhandler(HTTPException)
     def http_error(error):

@@ -15,7 +15,7 @@ pin parts of a chat and jump back to them.
 | Website (`frontend/`) | React, Vite, Bootstrap |
 | API (`backend/`) | Python, Flask |
 | Database, sign-in, vector search (`supabase/`) | Supabase (PostgreSQL with pgvector) |
-| AI text | Groq |
+| AI text | Groq, with Google Gemini and OpenRouter (optional) as backups |
 | Embeddings | Google Gemini |
 
 The browser reads its own topics and to-dos straight from Supabase, protected by row level
@@ -100,6 +100,12 @@ choose **New > Blueprint**, pick this repository and fill in the values it asks 
 
 - Render's free API sleeps after 15 idle minutes, so the first request can take about a minute.
 - A free Supabase project pauses after a week without activity.
+- Each kind of task goes to the free model that suits it, and moves to the next when one is limited
+  or unavailable. The order is in `ROUTES` in `backend/recallo/services/ai.py`. Chat starts with
+  `openai/gpt-oss-120b`, small jobs such as chat titles with `openai/gpt-oss-20b`. The backups are
+  Groq's `qwen/qwen3.8-27b`, Gemini's Flash-Lite models, and OpenRouter if `OPENROUTER_API_KEY` is
+  set. Document search embeddings have no backup, because another model's vectors would not match
+  the stored ones.
 - Groq and Gemini have daily limits shared by all users. Recallo also limits each user per day.
 
 ## Security

@@ -22,7 +22,13 @@ class Settings:
     app_url: str = "http://localhost:5173"
     groq_base_url: str = "https://api.groq.com/openai/v1"
     groq_model: str = "openai/gpt-oss-120b"
+    # Tried in this order after groq_model when it is limited or unavailable. Comma separated.
+    groq_fallback_models: str = "openai/gpt-oss-20b,qwen/qwen3.8-27b"
     gemini_base_url: str = "https://generativelanguage.googleapis.com/v1beta"
+    gemini_text_models: str = "gemini-3.5-flash-lite,gemini-3.1-flash-lite"
+    openrouter_api_key: str = ""
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_models: str = "openrouter/free"
     embedding_model: str = "gemini-embedding-001"
     youtube_api_key: str = ""
     youtube_base_url: str = "https://www.googleapis.com/youtube/v3"
