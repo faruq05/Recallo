@@ -6,11 +6,9 @@ import { useFeedback } from "../context/FeedbackContext";
 import { DragDropContext, Droppable, Draggable } from "@hello-pangea/dnd";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { Modal, Button } from "react-bootstrap";
+import TaskModal from "../components/TaskModal";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { Plus } from "lucide-react";
-import { Trash } from "lucide-react";
-import { Save } from "lucide-react";
 
 const lanes = [
   { id: "todo", title: "To Do" },
@@ -20,7 +18,7 @@ const lanes = [
 
 const Todo = () => {
   const { user, userId } = useAuth();
-  const { notify, confirm } = useFeedback();
+  const { notify } = useFeedback();
 
   const [tasks, setTasks] = useState({
     todo: [],
@@ -35,7 +33,6 @@ const Todo = () => {
   });
 
   const [selectedTask, setSelectedTask] = useState(null);
-  const [showModal, setShowModal] = useState(false);
 
   const fetchTasks = useCallback(async () => {
     if (!userId) return;
@@ -132,40 +129,6 @@ const Todo = () => {
     fetchTasks();
   };
 
-  const openModal = (task) => {
-    setSelectedTask({ ...task, due_date: new Date(task.due_date) });
-    setShowModal(true);
-  };
-
-  const handleUpdateTask = async () => {
-    const { error } = await supabase
-      .from("todos")
-      .update({
-        description: selectedTask.description,
-        due_date: selectedTask.due_date.toISOString(),
-      })
-      .eq("id", selectedTask.id);
-
-    if (error) notify(error.message, "danger");
-    else {
-      setShowModal(false);
-      fetchTasks();
-    }
-  };
-
-  const handleDeleteTask = async () => {
-    if (!(await confirm("Delete this task?"))) return;
-    const { error } = await supabase
-      .from("todos")
-      .delete()
-      .eq("id", selectedTask.id);
-    if (error) notify(error.message, "danger");
-    else {
-      setShowModal(false);
-      fetchTasks();
-    }
-  };
-
   return (
     <div className="page">
       <div className="container">
@@ -247,7 +210,7 @@ const Todo = () => {
                                   ref={provided.innerRef}
                                   {...provided.draggableProps}
                                   {...provided.dragHandleProps}
-                                  onClick={() => openModal(task)}
+                                  onClick={() => setSelectedTask(task)}
                                 >
                                   <div className="card-body p-2">
                                     <h6 className="card-title">{task.title}</h6>
@@ -281,45 +244,7 @@ const Todo = () => {
           </div>
         </div>
 
-      {/* Task Edit Modal */}
-      <Modal show={showModal} onHide={() => setShowModal(false)} centered dialogClassName="modal-dialog modal-dialog-scrollable">
-        <Modal.Header closeButton>
-          <Modal.Title>{selectedTask?.title}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          <textarea
-            className="form-control mb-3"
-            rows={10}
-            value={selectedTask?.description || ""}
-            onChange={(e) =>
-              setSelectedTask((prev) => ({
-                ...prev,
-                description: e.target.value,
-              }))
-            }
-          />
-          <label>
-            <strong>Update Due Date & Time:</strong>
-          </label>
-          <DatePicker
-            selected={selectedTask?.due_date}
-            onChange={(date) =>
-              setSelectedTask((prev) => ({ ...prev, due_date: date }))
-            }
-            className="form-control"
-            showTimeSelect
-            dateFormat="Pp"
-          />
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="danger" onClick={handleDeleteTask} aria-label="Delete task">
-            <Trash />
-          </Button>
-          <Button variant="success" onClick={handleUpdateTask} aria-label="Save task">
-            <Save />
-          </Button>
-        </Modal.Footer>
-      </Modal>
+      <TaskModal task={selectedTask} onClose={() => setSelectedTask(null)} onChanged={fetchTasks} />
     </div>
   );
 };
