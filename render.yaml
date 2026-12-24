@@ -35,6 +35,11 @@ services:
           envVarKey: RENDER_EXTERNAL_URL
       - key: CRON_SECRET
         generateValue: true
+      # The admin panel. Look up the setup code in the Render dashboard to create the Master Admin.
+      - key: ADMIN_SETUP_CODE
+        generateValue: true
+      - key: ADMIN_ENCRYPTION_KEY
+        generateValue: true
       - key: TRUSTED_PROXIES
         value: "1"
       # Optional: a free YouTube Data API v3 key shows real videos under each topic.

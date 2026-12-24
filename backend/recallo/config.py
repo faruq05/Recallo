@@ -42,6 +42,12 @@ class Settings:
     daily_limit_anonymous: int = 15
     daily_limit_total: int = 900
     trusted_proxies: int = 0
+    # The admin panel: the code that creates the first administrator, and the secret that API keys
+    # added in the panel are encrypted with.
+    admin_setup_code: str = ""
+    admin_encryption_key: str = ""
+    # Only for local models such as Ollama. Never on a public server.
+    allow_local_ai_urls: bool = False
     log_level: str = "INFO"
 
     @classmethod
@@ -71,6 +77,8 @@ class Settings:
                 continue
             if name == "allowed_origins":
                 values[name] = tuple(o.strip().rstrip("/") for o in raw.split(",") if o.strip())
+            elif isinstance(field.default, bool):
+                values[name] = raw.strip().lower() in ("1", "true", "yes")
             elif isinstance(field.default, int):
                 values[name] = int(raw)
             else:

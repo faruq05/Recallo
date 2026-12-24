@@ -70,6 +70,23 @@ Word, and for the matrix, CSV and Excel.
 Groq's free plan only allows a few thousand words a minute, so a paper is read in small steps the
 first time it is used, and reports show their progress. Reading keeps working from where it stopped.
 
+## Admin panel
+
+The admin panel lives at `/admin` on the same website, with a link at the bottom of the Developers page.
+It has its own login, separate from student accounts.
+
+1. Run the migration `supabase/migrations/20261224180000_admin.sql`.
+2. Put two long random texts in `backend/.env` as `ADMIN_SETUP_CODE` and `ADMIN_ENCRYPTION_KEY`, and
+   restart the API. (`python -c "import secrets; print(secrets.token_urlsafe(32))"` makes one.)
+3. Open `/admin`, enter the setup code and create the Master Admin. This works only once.
+
+The Master Admin adds other admins, with the role Admin (chosen permissions) or Viewer (read only).
+Providers, API keys, models, fallback order and limits are changed in the panel and apply to the next
+request, without a redeploy. The keys and model names in `backend/.env` are only the starting values.
+Keys added in the panel are encrypted with `ADMIN_ENCRYPTION_KEY`; if that changes, add them again.
+Every request to a provider is recorded in `ai_requests` without its text, and every admin change in
+`admin_activity`, which cannot be edited.
+
 ## Tests
 
 The tests use a real local database, so they need [Docker Desktop](https://www.docker.com/) and the

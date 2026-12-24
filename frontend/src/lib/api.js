@@ -2,10 +2,10 @@ import { supabase } from "./supabase";
 
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
-/** Call the backend. The login token is added for signed-in users. */
-export async function api(path, { method = "GET", body, form, signal } = {}) {
+/** Call the backend. The login token is added for signed-in users, from `client`, which the admin panel replaces. */
+export async function api(path, { method = "GET", body, form, signal, client = supabase } = {}) {
   const headers = {};
-  const { data } = await supabase.auth.getSession();
+  const { data } = await client.auth.getSession();
   if (data.session) headers.Authorization = `Bearer ${data.session.access_token}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";
 

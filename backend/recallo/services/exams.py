@@ -74,7 +74,7 @@ def _generate(app, content: str, count: int, avoid: list) -> list:
         prompt = (f"Write {needed} challenging questions.\n"
                   + (f"Do not repeat these:\n{already}\n" if already else "")
                   + f"\nMaterial:\n{content[:10_000]}")
-        for question in parse_questions(app.llm.ask_json(system, prompt)):
+        for question in parse_questions(app.llm.ask_json(system, prompt, feature="exams")):
             if question["prompt"].lower() not in seen and len(found) < count:
                 seen.add(question["prompt"].lower())
                 found.append(question)

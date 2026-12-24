@@ -33,6 +33,7 @@ const ResearchContainer = lazy(() => import("./pages/ResearchContainer"));
 const ResearchGenerate = lazy(() => import("./pages/ResearchGenerate"));
 const ResearchReport = lazy(() => import("./pages/ResearchReport"));
 const Settings = lazy(() => import("./pages/Settings"));
+const AdminApp = lazy(() => import("./admin/AdminApp"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function App() {
@@ -53,6 +54,7 @@ function App() {
               <Route path="/features" element={<Features />} />
               <Route path="/developers" element={<Developers />} />
               <Route path="/signin" element={<Signin />} />
+              <Route path="/admin/*" element={<AdminApp />} />
               <Route path="/dashboard" element={<Navigate to="/studymetrics" replace />} />
 
               <Route element={<AppLayout />}>
