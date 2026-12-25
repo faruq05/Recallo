@@ -78,7 +78,7 @@ def answer(body: dict) -> str:
                                           "D": f"Wrong {n}z"}})
         return json.dumps({"questions": questions})
     if "label study material" in system:
-        sections = re.findall(r"### Section (\d+)\n\s*(\S+(?: \S+){0,3})", prompt)
+        sections = re.findall(r"### Section (\d+)\n(?:#[^\n]*\n\s*)*(\S+(?: \S+){0,3})", prompt)
         return json.dumps({"topics": [{"section": int(n), "title": words.strip(".,")[:40],
                                        "summary": f"About {words}."} for n, words in sections]})
     if "study search plan" in system:

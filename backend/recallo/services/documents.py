@@ -5,7 +5,8 @@ import re
 from ..errors import ApiError
 from . import library
 from .ai import STYLE
-from .pdf import extract_text, split_text
+from .convert import split_markdown, to_markdown
+from .pdf import split_text
 
 SUMMARY = re.compile(
     r"\b(summari[sz]e|summary|overview|what(?:'s| is) (?:in |on )?(?:this|the) (?:file|document)(?: about)?|"
@@ -20,13 +21,14 @@ MAX_SECTIONS = 4
 
 
 def save_document(app, user_id: str, name: str, data: bytes) -> dict:
+    markdown = to_markdown(name, data)
     digest = hashlib.sha256(data).hexdigest()
     existing = app.db.table("files").select("id").eq("user_id", user_id) \
         .eq("kind", "chat").eq("hash", digest).execute().data
     if existing:
         raise ApiError("You have already uploaded this file.", 409)
 
-    chunks = split_text(extract_text(data), 1000, 100)
+    chunks = split_markdown(markdown, 1000, 100)
     vectors = app.embedder.embed(chunks)
     file = app.db.table("files").insert(
         {"user_id": user_id, "name": name, "hash": digest, "kind": "chat"}).execute().data[0]
@@ -39,7 +41,7 @@ def save_document(app, user_id: str, name: str, data: bytes) -> dict:
         # Remove the half-saved file, or re-uploading it would be refused as a duplicate.
         app.db.table("files").delete().eq("id", file["id"]).execute()
         raise
-    library.keep(app, user_id, file["id"], data)
+    library.keep_copy(app, user_id, file["id"], name, data, markdown)
     return {"id": file["id"], "name": name, "chunks": len(chunks)}
 
 
@@ -51,7 +53,7 @@ def list_documents(app, user_id: str) -> list:
 def document_text(app, user_id: str, file_id: str | None) -> tuple:
     files = list_documents(app, user_id)
     if not files:
-        raise ApiError("Upload a PDF first, then ask about it.")
+        raise ApiError("Upload a file first, then ask about it.")
     file = next((f for f in files if f["id"] == file_id), None) if file_id else files[0]
     if not file:
         raise ApiError("That document was not found.", 404)
@@ -96,7 +98,7 @@ def answer_question(app, user_id: str, question: str, history: list) -> str:
         "p_user_id": user_id, "p_embedding": app.embedder.embed_query(question), "p_count": 5,
     }).execute().data
     if not matches:
-        return "I could not find anything about that. Upload a PDF first, then ask about it."
+        return "I could not find anything about that. Upload a file first, then ask about it."
     context = "\n\n".join(f"[{m['file_name']}]\n{m['content']}" for m in matches)
     system = (
         "You are Recallo, a study assistant. Answer from the document passages below. If they do not "

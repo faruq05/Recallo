@@ -37,7 +37,9 @@ export default function Library() {
       return;
     }
     try {
-      const { url } = await api(`/files/${file.id}/link`);
+      // Files that were not PDFs open as the Markdown version that the AI read.
+      const format = file.name.toLowerCase().endsWith(".pdf") ? "pdf" : "md";
+      const { url } = await api(`/files/${file.id}/link?format=${format}`);
       tab.opener = null;
       tab.location.replace(url);
     } catch (error) {

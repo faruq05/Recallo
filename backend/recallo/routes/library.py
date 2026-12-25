@@ -1,5 +1,5 @@
 """The PDF Library page."""
-from flask import Blueprint, g, jsonify
+from flask import Blueprint, g, jsonify, request
 
 from ..auth import login_required
 from ..errors import ApiError
@@ -18,7 +18,8 @@ def list_files():
 @bp.get("/<uuid:file_id>/link")
 @login_required
 def file_link(file_id):
-    return jsonify({"url": library.link(services(), g.user.id, str(file_id))})
+    fmt = "md" if request.args.get("format") == "md" else "pdf"
+    return jsonify({"url": library.link(services(), g.user.id, str(file_id), fmt)})
 
 
 @bp.put("/<uuid:file_id>")
