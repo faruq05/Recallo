@@ -5,7 +5,7 @@ from ..auth import current_user, login_required
 from ..errors import ApiError
 from ..services import chat, documents, library
 from ..services.limits import use_ai
-from ..web import as_uuid, json_body, read_pdf_upload, services
+from ..web import as_uuid, json_body, read_upload, services
 
 bp = Blueprint("chat", __name__, url_prefix="/api")
 
@@ -91,7 +91,7 @@ def list_documents():
 @bp.post("/documents")
 @login_required
 def upload_document():
-    name, data = read_pdf_upload()
+    name, data = read_upload()
     use_ai(g.user, feature="documents")
     return jsonify(documents.save_document(services(), g.user.id, name, data)), 201
 

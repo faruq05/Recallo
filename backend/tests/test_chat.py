@@ -63,7 +63,7 @@ def test_document_chat_uses_only_the_owners_documents(client, alice, bob):
 
 def test_bad_uploads_are_refused(client, alice):
     cases = [
-        (pdf_form(name="notes.txt", data=b"hello"), 400),
+        (pdf_form(name="slides.pptx", data=b"hello"), 400),
         (pdf_form(name="fake.pdf", data=b"hello"), 400),
         (pdf_form(name="broken.pdf", data=b"%PDF-1.4 nothing"), 400),
         (pdf_form(name="big.pdf", data=b"%PDF" + b"0" * (5 * 1024 * 1024)), 413),

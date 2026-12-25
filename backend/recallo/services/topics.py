@@ -3,7 +3,7 @@ import hashlib
 
 from ..errors import ApiError
 from . import library
-from .pdf import extract_text, split_text
+from .convert import split_markdown, to_markdown
 
 MAX_TOPICS = 12
 PIECE_CHARS = 1500
@@ -77,7 +77,8 @@ def create_topics(app, user_id: str, name: str, data: bytes) -> int:
         library.forget(app, user_id, existing[0]["id"])
         app.db.table("files").delete().eq("id", existing[0]["id"]).execute()
 
-    pieces = split_text(extract_text(data), PIECE_CHARS)
+    markdown = to_markdown(name, data)
+    pieces = split_markdown(markdown, PIECE_CHARS)
     sections = group_pieces(pieces, app.embedder.embed(pieces)) if len(pieces) > 1 else pieces
 
     # Sections that get the same title are one topic. None of the text is dropped.
@@ -98,5 +99,5 @@ def create_topics(app, user_id: str, name: str, data: bytes) -> int:
     except Exception:
         app.db.table("files").delete().eq("id", file["id"]).execute()
         raise
-    library.keep(app, user_id, file["id"], data)
+    library.keep_copy(app, user_id, file["id"], name, data, markdown)
     return len(merged)

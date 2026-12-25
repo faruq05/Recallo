@@ -5,7 +5,7 @@ from ..auth import login_required
 from ..errors import ApiError
 from ..services import exams, history, materials, reviews, topics
 from ..services.limits import use_ai
-from ..web import as_uuid, json_body, read_pdf_upload, services
+from ..web import as_uuid, json_body, read_upload, services
 
 bp = Blueprint("study", __name__, url_prefix="/api")
 
@@ -13,7 +13,7 @@ bp = Blueprint("study", __name__, url_prefix="/api")
 @bp.post("/topics")
 @login_required
 def create_topics():
-    name, data = read_pdf_upload()
+    name, data = read_upload()
     use_ai(g.user, feature="topics", cost=2)
     count = topics.create_topics(services(), g.user.id, name, data)
     return jsonify({"message": f"Created {count} topic{'s' if count != 1 else ''} from {name}.",

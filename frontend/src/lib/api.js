@@ -39,3 +39,5 @@ export function uploadPdf(path, file) {
 }
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Every type is turned into Markdown on the server before any AI reads it.
+export const UPLOAD_TYPES = [".pdf", ".docx", ".txt", ".md"];
