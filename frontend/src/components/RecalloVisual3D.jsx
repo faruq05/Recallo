@@ -1,82 +1,60 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-/** Shared shader pieces: the sphere breathes, leans toward the pointer and ripples outward on a click. */
-const UNIFORMS = `
+/**
+ * The Recallo orb: a liquid, wavy gold-rimmed sphere with two square eyes.
+ * The eyes follow the pointer and blink; the body leans and bulges toward it, and a click ripples through it.
+ * It pauses when scrolled out of view and stays still when reduced motion is on.
+ */
+
+const BODY_VERT = `
 uniform float uTime;
-uniform vec2 uPointer;
+uniform vec3 uDir;
 uniform float uHover;
 uniform float uPulse;
-`;
+varying vec3 vN;
+varying vec3 vView;
+varying vec3 vPos;
 
-const WARP = `
-vec3 warp(vec3 p, out float wave) {
-  float n = sin(p.x * 3.0 + uTime * 1.6) * 0.05
-          + sin(p.y * 4.0 - uTime * 1.2) * 0.045
-          + sin(p.z * 5.0 + uTime * 2.0) * 0.035;
-  float front = (1.0 - uPulse) * 2.6;
-  wave = exp(-pow((length(p) - front) * 5.0, 2.0)) * uPulse;
-  float lean = dot(p.xy, uPointer) * 0.12 * uHover;
-  return p * (1.0 + n * (0.8 + uHover * 0.6) + wave * 0.22 + lean);
-}
-`;
-
-const LINE_VERT = `${UNIFORMS}
-varying float vH;
-varying float vWave;
-${WARP}
 void main() {
-  float w;
-  vec3 p = warp(position, w);
-  vH = clamp(p.y * 0.35 + 0.5, 0.0, 1.0);
-  vWave = w;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
-}`;
-
-const LINE_FRAG = `
-uniform float uTime;
-uniform float uOpacity;
-uniform vec3 uA;
-uniform vec3 uB;
-varying float vH;
-varying float vWave;
-void main() {
-  float s = 0.5 + 0.5 * sin(vH * 10.0 - uTime * 3.0);
-  vec3 c = mix(uA, uB, vH) + vWave * 0.5;
-  gl_FragColor = vec4(c, (0.35 + 0.45 * s + vWave * 0.8) * uOpacity);
-}`;
-
-const POINT_VERT = `${UNIFORMS}
-uniform float uSize;
-varying float vH;
-varying float vWave;
-${WARP}
-void main() {
-  float w;
-  vec3 p = warp(position, w);
-  vH = clamp(p.y * 0.35 + 0.5, 0.0, 1.0);
-  vWave = w;
+  vec3 base = normalize(position);
+  float t = uTime;
+  float wave = sin(position.x * 2.1 + t * 1.3) * sin(position.y * 2.3 - t * 1.1) * sin(position.z * 2.7 + t * 0.9);
+  float bulge = max(0.0, dot(base, uDir)) * uHover;
+  float ripple = uPulse * sin(length(position) * 7.0 - t * 14.0) * 0.5 + uPulse;
+  vec3 p = position + base * (wave * 0.12 + bulge * 0.2 + ripple * 0.07);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  vN = normalize(normalMatrix * normalize(p));
+  vView = -mv.xyz;
+  vPos = p;
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * (1.0 + w * 1.5) * (7.0 / max(-mv.z, 0.1));
 }`;
 
-const POINT_FRAG = `
-uniform float uOpacity;
-uniform vec3 uA;
-uniform vec3 uB;
-varying float vH;
-varying float vWave;
+const BODY_FRAG = `
+uniform float uTime;
+uniform vec3 uBody;
+uniform vec3 uRim;
+uniform vec3 uLight;
+varying vec3 vN;
+varying vec3 vView;
+varying vec3 vPos;
+
 void main() {
-  float d = length(gl_PointCoord - 0.5);
-  if (d > 0.5) discard;
-  float a = smoothstep(0.5, 0.0, d);
-  gl_FragColor = vec4(mix(uA, uB, vH) + vWave * 0.5, a * (0.75 + vWave) * uOpacity);
+  vec3 n = normalize(vN);
+  vec3 v = normalize(vView);
+  float fres = pow(1.0 - max(dot(n, v), 0.0), 2.0);
+  vec3 col = mix(uBody, uRim, fres);
+  vec3 h = normalize(uLight + v);
+  float spec = pow(max(dot(n, h), 0.0), 40.0);
+  col += spec * vec3(1.0, 0.96, 0.85) * 0.9;
+  float sheen = 0.5 + 0.5 * sin(vPos.y * 4.0 + vPos.x * 2.5 - uTime * 1.8);
+  col += fres * sheen * 0.18 * uRim;
+  gl_FragColor = vec4(col, 1.0);
 }`;
 
 const PALETTE = {
-  dark: { a: "#edb437", b: "#fff3d9", glow: 0.5, blend: THREE.AdditiveBlending },
-  light: { a: "#c98a00", b: "#7a4f00", glow: 0.3, blend: THREE.NormalBlending },
+  dark: { body: "#120e05", rim: "#edb437", eye: "#fff3d9", glow: 0.5, blend: THREE.AdditiveBlending },
+  light: { body: "#fff6df", rim: "#c98a00", eye: "#2a1d00", glow: 0.25, blend: THREE.NormalBlending },
 };
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -88,7 +66,7 @@ function glowTexture() {
   const ctx = canvas.getContext("2d");
   const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
   grad.addColorStop(0, "rgba(255,230,160,1)");
-  grad.addColorStop(0.3, "rgba(237,180,55,0.45)");
+  grad.addColorStop(0.35, "rgba(237,180,55,0.4)");
   grad.addColorStop(1, "rgba(237,180,55,0)");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 128);
@@ -97,11 +75,25 @@ function glowTexture() {
   return texture;
 }
 
-/**
- * The Recallo orb. It leans toward the pointer, flares on hover, ripples and spins on click,
- * and has two orbiting nodes. It pauses when scrolled out of view and stays still when
- * reduced motion is on.
- */
+function eyeTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext("2d");
+  const r = 14;
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.moveTo(r, 0);
+  ctx.arcTo(64, 0, 64, 64, r);
+  ctx.arcTo(64, 64, 0, 64, r);
+  ctx.arcTo(0, 64, 0, 0, r);
+  ctx.arcTo(0, 0, 64, 0, r);
+  ctx.closePath();
+  ctx.fill();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
 export default function RecalloVisual3D({ size = 150 }) {
   const wrapRef = useRef(null);
 
@@ -122,62 +114,43 @@ export default function RecalloVisual3D({ size = 150 }) {
     renderer.domElement.setAttribute("aria-hidden", "true");
     wrap.appendChild(renderer.domElement);
 
-    const shared = {
-      uTime: { value: 0 },
-      uPointer: { value: new THREE.Vector2() },
-      uHover: { value: 0 },
-      uPulse: { value: 0 },
-      uA: { value: new THREE.Color() },
-      uB: { value: new THREE.Color() },
-    };
-    const lineMat = new THREE.ShaderMaterial({
-      uniforms: { ...shared, uOpacity: { value: 0.9 } },
-      vertexShader: LINE_VERT,
-      fragmentShader: LINE_FRAG,
-      wireframe: true,
-      transparent: true,
-      depthWrite: false,
+    const bodyMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uDir: { value: new THREE.Vector3(0, 0, 1) },
+        uHover: { value: 0 },
+        uPulse: { value: 0 },
+        uBody: { value: new THREE.Color() },
+        uRim: { value: new THREE.Color() },
+        uLight: { value: new THREE.Vector3(-0.4, 0.6, 0.7).normalize() },
+      },
+      vertexShader: BODY_VERT,
+      fragmentShader: BODY_FRAG,
     });
-    const pointMat = new THREE.ShaderMaterial({
-      uniforms: { ...shared, uOpacity: { value: 1 }, uSize: { value: 3.2 * pixelRatio } },
-      vertexShader: POINT_VERT,
-      fragmentShader: POINT_FRAG,
-      transparent: true,
-      depthWrite: false,
+    const bodyGeo = new THREE.IcosahedronGeometry(1.5, 6);
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    scene.add(body);
+
+    const eyeGeo = new THREE.PlaneGeometry(0.34, 0.34);
+    const eyeTex = eyeTexture();
+    const eyeMat = new THREE.MeshBasicMaterial({ map: eyeTex, transparent: true, depthWrite: false });
+    const eyes = [-0.42, 0.42].map((x) => {
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      eye.position.set(x, 0.12, 1.92);
+      scene.add(eye);
+      return eye;
     });
 
-    const geometry = new THREE.IcosahedronGeometry(1.6, 3);
-    const core = new THREE.Group();
-    core.add(new THREE.Mesh(geometry, lineMat), new THREE.Points(geometry, pointMat));
-    scene.add(core);
-
-    // Two orbit rings, each with a node that travels around it.
-    const ringGeo = new THREE.TorusGeometry(2.2, 0.015, 8, 180);
-    const nodeGeo = new THREE.SphereGeometry(0.09, 16, 16);
-    const ringMat = new THREE.MeshBasicMaterial({ color: "#edb437", transparent: true, opacity: 0.6, depthWrite: false });
-    const nodeMat = new THREE.MeshBasicMaterial({ color: "#fff3d9", transparent: true, depthWrite: false });
-    const orbits = [
-      { tilt: [1.2, 0, 0.3], speed: 1.4, node: new THREE.Mesh(nodeGeo, nodeMat) },
-      { tilt: [0.25, 1.1, 1.0], speed: -0.9, node: new THREE.Mesh(nodeGeo, nodeMat) },
-    ].map(({ tilt, speed, node }) => {
-      const group = new THREE.Group();
-      group.add(new THREE.Mesh(ringGeo, ringMat), node);
-      group.rotation.set(...tilt);
-      scene.add(group);
-      return { group, node, speed };
-    });
-
-    const spriteMat = new THREE.SpriteMaterial({
-      map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    });
-    const glow = new THREE.Sprite(spriteMat);
+    const glowMat = new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, depthWrite: false });
+    const glow = new THREE.Sprite(glowMat);
     scene.add(glow);
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0, hover: 0, targetHover: 0 };
+    const look = { x: 0, y: 0 };
     let pulse = 0;
-    let spin = 0;
-    let spinTarget = 0;
     let time = 0;
+    let blink = 0;
+    let nextBlink = 2.5;
     let running = false;
     let raf = 0;
     let last = performance.now();
@@ -185,10 +158,12 @@ export default function RecalloVisual3D({ size = 150 }) {
 
     const applyTheme = () => {
       const palette = PALETTE[isLight() ? "light" : "dark"];
-      shared.uA.value.set(palette.a);
-      shared.uB.value.set(palette.b);
-      lineMat.blending = pointMat.blending = spriteMat.blending = palette.blend;
-      spriteMat.userData.base = palette.glow;
+      bodyMat.uniforms.uBody.value.set(palette.body);
+      bodyMat.uniforms.uRim.value.set(palette.rim);
+      eyeMat.color.set(palette.eye);
+      glowMat.color.set(palette.rim);
+      glowMat.blending = palette.blend;
+      glowMat.userData.base = palette.glow;
     };
     applyTheme();
     const themeWatch = new MutationObserver(applyTheme);
@@ -201,26 +176,32 @@ export default function RecalloVisual3D({ size = 150 }) {
       pointer.y += (pointer.ty - pointer.y) * k;
       pointer.hover += (pointer.targetHover - pointer.hover) * k;
       pulse = Math.max(0, pulse - dt * 0.9);
-      spin += (spinTarget - spin) * Math.min(1, dt * 3);
 
-      core.rotation.y = time * 0.22 + pointer.x * 0.7 + spin;
-      core.rotation.x = -pointer.y * 0.5 + Math.sin(time * 0.5) * 0.08;
+      // Body leans a little toward the pointer and bulges on that side.
+      body.rotation.y = pointer.x * 0.35 + Math.sin(time * 0.4) * 0.05;
+      body.rotation.x = -pointer.y * 0.3;
+      bodyMat.uniforms.uTime.value = time;
+      bodyMat.uniforms.uDir.value.set(pointer.x, pointer.y, 0.6).normalize();
+      bodyMat.uniforms.uHover.value = pointer.hover;
+      bodyMat.uniforms.uPulse.value = pulse;
+      bodyMat.uniforms.uLight.value.set(pointer.x * 0.8 - 0.4, pointer.y * 0.8 + 0.5, 0.7).normalize();
 
-      orbits.forEach(({ group, node, speed }, i) => {
-        group.rotation.z += dt * speed * 0.35 * (i ? -1 : 1);
-        const a = time * speed + i;
-        node.position.set(Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0);
-        node.scale.setScalar(1 + pulse * 1.5);
+      // Eyes look toward the pointer and blink every few seconds.
+      look.x += (pointer.x * 0.1 - look.x) * k;
+      look.y += (pointer.y * 0.08 - look.y) * k;
+      nextBlink -= dt;
+      if (nextBlink <= 0 && blink <= 0) { blink = 1; nextBlink = 2.5 + Math.random() * 2.5; }
+      blink = Math.max(0, blink - dt * 9);
+      const open = (1 - Math.sin(Math.min(1, blink) * Math.PI) * 0.92) * (1 + pulse * 0.15);
+      eyes.forEach((eye, i) => {
+        eye.position.x = (i ? 0.42 : -0.42) + look.x;
+        eye.position.y = 0.12 + look.y;
+        eye.scale.set(1 + pulse * 0.1, open, 1);
       });
-      ringMat.opacity = 0.5 + pulse * 0.4 + pointer.hover * 0.15;
 
-      shared.uTime.value = time;
-      shared.uPointer.value.set(pointer.x, pointer.y);
-      shared.uHover.value = pointer.hover;
-      shared.uPulse.value = pulse;
-
-      spriteMat.opacity = spriteMat.userData.base + pulse * 0.4 + pointer.hover * 0.12 + 0.06 * Math.sin(time * 2);
-      glow.scale.setScalar(4.2 + pulse * 1.6 + pointer.hover * 0.4);
+      glow.position.set(0, 0, -0.6);
+      glowMat.opacity = glowMat.userData.base + pulse * 0.4 + pointer.hover * 0.12 + 0.05 * Math.sin(time * 2);
+      glow.scale.setScalar(5 + pulse * 1.4 + pointer.hover * 0.5);
     };
 
     const draw = (dt) => {
@@ -255,8 +236,7 @@ export default function RecalloVisual3D({ size = 150 }) {
     const onMove = (event) => { place(event); if (!running) draw(0.016); };
     const onLeave = () => { pointer.targetHover = 0; pointer.tx = 0; pointer.ty = 0; if (!running) draw(0.016); };
     const onClick = () => {
-      if (!still) pulse = 1;
-      spinTarget += Math.PI;
+      if (!still) { pulse = 1; blink = 1; }
       if (!running) draw(0.016);
     };
     wrap.addEventListener("pointerenter", onEnter);
@@ -282,15 +262,13 @@ export default function RecalloVisual3D({ size = 150 }) {
       wrap.removeEventListener("pointermove", onMove);
       wrap.removeEventListener("pointerleave", onLeave);
       wrap.removeEventListener("click", onClick);
-      geometry.dispose();
-      ringGeo.dispose();
-      nodeGeo.dispose();
-      ringMat.dispose();
-      nodeMat.dispose();
-      lineMat.dispose();
-      pointMat.dispose();
-      spriteMat.map.dispose();
-      spriteMat.dispose();
+      bodyGeo.dispose();
+      bodyMat.dispose();
+      eyeGeo.dispose();
+      eyeTex.dispose();
+      eyeMat.dispose();
+      glowMat.map.dispose();
+      glowMat.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       renderer.domElement.remove();
