@@ -26,6 +26,7 @@ SECTION_NUMBER = re.compile(r"^(\d+(?:\.\d+){0,3})\.?\s+(\S.*)$")
 PAGE_NUMBER = re.compile(r"^(?:page\s+)?\d+(?:\s*(?:of|/)\s*\d+)?$", re.IGNORECASE)
 SMALL_WORDS = {"a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "vs", "with"}
 ENDS_SENTENCE = (".", "!", "?", ":", ";", ")", '"', "”")
+SENTENCE_END = (".", "!", "?", ":")
 
 
 def to_markdown(name: str, data: bytes) -> str:
@@ -118,6 +119,8 @@ def _lines_to_markdown(lines: list) -> str:
         level, heading = _is_heading(line)
         bullet = BULLET.match(line) or NUMBERED.match(line)
         if level:
+            if level == 3 and not any(block.startswith("#") for block in blocks):
+                level = 2  # the first title-cased line of a document is its main heading
             if current is not None:
                 blocks.append(current)
             blocks.append(f"{'#' * level} {heading}")
@@ -133,6 +136,10 @@ def _lines_to_markdown(lines: list) -> str:
         elif current is None:
             current, kind = line, "text"
         elif kind == "item" and not line[:1].islower():
+            blocks.append(current)
+            current, kind = line, "text"
+        elif kind == "text" and current.endswith(SENTENCE_END) and line[:1].isupper():
+            # Paper PDFs often leave no gap between paragraphs, so a capital after a full stop starts one.
             blocks.append(current)
             current, kind = line, "text"
         elif current.endswith("-") and line[:1].islower():
