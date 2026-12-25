@@ -7,6 +7,7 @@ import exam from "../assets/screens/exam.webp";
 import flashcards from "../assets/screens/flashcards.webp";
 import metrics from "../assets/screens/metrics.webp";
 import mindmap from "../assets/screens/mindmap.webp";
+import research from "../assets/screens/research.webp";
 import results from "../assets/screens/results.webp";
 import settings from "../assets/screens/settings.webp";
 import todo from "../assets/screens/todo.webp";
@@ -20,6 +21,7 @@ const FEATURES = [
   ["Smart Exams & Mastery Tracking", exam, "10 multiple choice questions in 10 minutes, written from each topic. Take as many exams as you like. Each pass spaces the next review further out, so you retake them exactly when it helps."],
   ["Progress & Performance Insights", results, "After each exam, see your score and an explanation for every answer. Graphs show how your marks move from one attempt to the next."],
   ["Flashcards from Your Mistakes", flashcards, "Every exam becomes a deck, starting with what you missed. Flip through the core concept, the theory behind it, and the mistake to avoid."],
+  ["Research Workspace", research, "Keep the papers of one project together and work on them with AI: analyze a paper, build a literature review matrix, find research gaps and plan a methodology. Answers cite the page they come from, and you can export your reports."],
   ["Study Metrics", metrics, "Exam streaks, strong and weak topics, and upcoming reviews. Spaced repetition schedules your next review automatically to keep your memory fresh."],
   ["Taskboard with Drag & Drop Simplicity", todo, "Organize your study goals on a board. Drag tasks between lists, add details, and set a due date and time for each one."],
   ["Smart Email Notifications", settings, "Get an email with your score and next review date after an exam, and a daily reminder when topics are due. Turn either one off whenever you like."],
