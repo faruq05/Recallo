@@ -1,142 +1,308 @@
-import React, { useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-const RecalloVisual3D = () => {
-  const containerRef = useRef();
-  const meshRef = useRef();
-  const uniformsRef = useRef({ u_time: { value: 0 }, u_base: { value: new THREE.Color("#ffffff") } });
+/** Shared shader pieces: the sphere breathes, leans toward the pointer and ripples outward on a click. */
+const UNIFORMS = `
+uniform float uTime;
+uniform vec2 uPointer;
+uniform float uHover;
+uniform float uPulse;
+`;
+
+const WARP = `
+vec3 warp(vec3 p, out float wave) {
+  float n = sin(p.x * 3.0 + uTime * 1.6) * 0.05
+          + sin(p.y * 4.0 - uTime * 1.2) * 0.045
+          + sin(p.z * 5.0 + uTime * 2.0) * 0.035;
+  float front = (1.0 - uPulse) * 2.6;
+  wave = exp(-pow((length(p) - front) * 5.0, 2.0)) * uPulse;
+  float lean = dot(p.xy, uPointer) * 0.12 * uHover;
+  return p * (1.0 + n * (0.8 + uHover * 0.6) + wave * 0.22 + lean);
+}
+`;
+
+const LINE_VERT = `${UNIFORMS}
+varying float vH;
+varying float vWave;
+${WARP}
+void main() {
+  float w;
+  vec3 p = warp(position, w);
+  vH = clamp(p.y * 0.35 + 0.5, 0.0, 1.0);
+  vWave = w;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+
+const LINE_FRAG = `
+uniform float uTime;
+uniform float uOpacity;
+uniform vec3 uA;
+uniform vec3 uB;
+varying float vH;
+varying float vWave;
+void main() {
+  float s = 0.5 + 0.5 * sin(vH * 10.0 - uTime * 3.0);
+  vec3 c = mix(uA, uB, vH) + vWave * 0.5;
+  gl_FragColor = vec4(c, (0.35 + 0.45 * s + vWave * 0.8) * uOpacity);
+}`;
+
+const POINT_VERT = `${UNIFORMS}
+uniform float uSize;
+varying float vH;
+varying float vWave;
+${WARP}
+void main() {
+  float w;
+  vec3 p = warp(position, w);
+  vH = clamp(p.y * 0.35 + 0.5, 0.0, 1.0);
+  vWave = w;
+  vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mv;
+  gl_PointSize = uSize * (1.0 + w * 1.5) * (7.0 / max(-mv.z, 0.1));
+}`;
+
+const POINT_FRAG = `
+uniform float uOpacity;
+uniform vec3 uA;
+uniform vec3 uB;
+varying float vH;
+varying float vWave;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  if (d > 0.5) discard;
+  float a = smoothstep(0.5, 0.0, d);
+  gl_FragColor = vec4(mix(uA, uB, vH) + vWave * 0.5, a * (0.75 + vWave) * uOpacity);
+}`;
+
+const PALETTE = {
+  dark: { a: "#edb437", b: "#fff3d9", glow: 0.5, blend: THREE.AdditiveBlending },
+  light: { a: "#c98a00", b: "#7a4f00", glow: 0.3, blend: THREE.NormalBlending },
+};
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const isLight = () => document.documentElement.dataset.theme === "light";
+
+function glowTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, "rgba(255,230,160,1)");
+  grad.addColorStop(0.3, "rgba(237,180,55,0.45)");
+  grad.addColorStop(1, "rgba(237,180,55,0)");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/**
+ * The Recallo orb. It leans toward the pointer, flares on hover, ripples and spins on click,
+ * and has two orbiting nodes. It pauses when scrolled out of view and stays still when
+ * reduced motion is on.
+ */
+export default function RecalloVisual3D({ size = 150 }) {
+  const wrapRef = useRef(null);
 
   useEffect(() => {
-    const container = containerRef.current;
-    const width = 120;
-    const height = 120;
+    const wrap = wrapRef.current;
+    const still = reducedMotion();
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
-    camera.position.set(0, 0, 6);
+    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
+    camera.position.set(0, 0, 7);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setSize(width, height);
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(size, size);
     renderer.setClearColor(0x000000, 0);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.domElement.style.backgroundColor = "transparent";
     renderer.domElement.style.display = "block";
+    renderer.domElement.setAttribute("aria-hidden", "true");
+    wrap.appendChild(renderer.domElement);
 
-    while (container.firstChild) container.removeChild(container.firstChild);
-    container.appendChild(renderer.domElement);
-
-    const uniforms = uniformsRef.current;
-    // White lines vanish on the light theme, so it uses a deeper gold there.
-    const readTheme = () => {
-      uniforms.u_base.value.set(document.documentElement.dataset.theme === "light" ? "#7a5200" : "#ffffff");
-      renderer.render(scene, camera);
+    const shared = {
+      uTime: { value: 0 },
+      uPointer: { value: new THREE.Vector2() },
+      uHover: { value: 0 },
+      uPulse: { value: 0 },
+      uA: { value: new THREE.Color() },
+      uB: { value: new THREE.Color() },
     };
-
-    const material = new THREE.ShaderMaterial({
+    const lineMat = new THREE.ShaderMaterial({
+      uniforms: { ...shared, uOpacity: { value: 0.9 } },
+      vertexShader: LINE_VERT,
+      fragmentShader: LINE_FRAG,
       wireframe: true,
       transparent: true,
       depthWrite: false,
-      uniforms,
-      vertexShader,
-      fragmentShader,
+    });
+    const pointMat = new THREE.ShaderMaterial({
+      uniforms: { ...shared, uOpacity: { value: 1 }, uSize: { value: 3.2 * pixelRatio } },
+      vertexShader: POINT_VERT,
+      fragmentShader: POINT_FRAG,
+      transparent: true,
+      depthWrite: false,
     });
 
-    // Less dense wireframe with subdivision 1
-    const geometry = new THREE.IcosahedronGeometry(2, 2);
-    const mesh = new THREE.Mesh(geometry, material);
-    meshRef.current = mesh;
-    scene.add(mesh);
+    const geometry = new THREE.IcosahedronGeometry(1.6, 3);
+    const core = new THREE.Group();
+    core.add(new THREE.Mesh(geometry, lineMat), new THREE.Points(geometry, pointMat));
+    scene.add(core);
 
-    // Rotation targets controlled by mouse
-    let targetRotationX = 0;
-    let targetRotationY = 0;
+    // Two orbit rings, each with a node that travels around it.
+    const ringGeo = new THREE.TorusGeometry(2.2, 0.015, 8, 180);
+    const nodeGeo = new THREE.SphereGeometry(0.09, 16, 16);
+    const ringMat = new THREE.MeshBasicMaterial({ color: "#edb437", transparent: true, opacity: 0.6, depthWrite: false });
+    const nodeMat = new THREE.MeshBasicMaterial({ color: "#fff3d9", transparent: true, depthWrite: false });
+    const orbits = [
+      { tilt: [1.2, 0, 0.3], speed: 1.4, node: new THREE.Mesh(nodeGeo, nodeMat) },
+      { tilt: [0.25, 1.1, 1.0], speed: -0.9, node: new THREE.Mesh(nodeGeo, nodeMat) },
+    ].map(({ tilt, speed, node }) => {
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(ringGeo, ringMat), node);
+      group.rotation.set(...tilt);
+      scene.add(group);
+      return { group, node, speed };
+    });
 
-    function onMouseMove(event) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      // Normalize cursor position to range [-1, 1]
-      const x = (event.clientX / vw) * 2 - 1;
-      const y = -((event.clientY / vh) * 2 - 1);
+    const spriteMat = new THREE.SpriteMaterial({
+      map: glowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const glow = new THREE.Sprite(spriteMat);
+    scene.add(glow);
 
-      // Map normalized coords to rotation angles
-      targetRotationY = x * Math.PI * 0.3;
-      targetRotationX = y * Math.PI * 0.3;
-    }
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, hover: 0, targetHover: 0 };
+    let pulse = 0;
+    let spin = 0;
+    let spinTarget = 0;
+    let time = 0;
+    let running = false;
+    let raf = 0;
+    let last = performance.now();
+    let visible = true;
 
-    window.addEventListener("mousemove", onMouseMove);
-
-    let frame = 0;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    function animate() {
-      uniforms.u_time.value += 0.01;
-
-      if (meshRef.current) {
-        // Smooth mouse-controlled rotation
-        meshRef.current.rotation.x +=
-          (targetRotationX - meshRef.current.rotation.x) * 0.05;
-        meshRef.current.rotation.y +=
-          (targetRotationY - meshRef.current.rotation.y) * 0.05;
-
-        // Very subtle jitter (small amplitude and slower oscillation)
-        const jitterAmount = 0.005; // tiny jitter
-        meshRef.current.rotation.x +=
-          Math.sin(uniforms.u_time.value * 8) * jitterAmount;
-        meshRef.current.rotation.y +=
-          Math.cos(uniforms.u_time.value * 10) * jitterAmount;
-      }
-
-      renderer.render(scene, camera);
-      if (!still) frame = requestAnimationFrame(animate);
-    }
-    readTheme();
-    const themeWatch = new MutationObserver(readTheme);
+    const applyTheme = () => {
+      const palette = PALETTE[isLight() ? "light" : "dark"];
+      shared.uA.value.set(palette.a);
+      shared.uB.value.set(palette.b);
+      lineMat.blending = pointMat.blending = spriteMat.blending = palette.blend;
+      spriteMat.userData.base = palette.glow;
+    };
+    applyTheme();
+    const themeWatch = new MutationObserver(applyTheme);
     themeWatch.observe(document.documentElement, { attributeFilter: ["data-theme"] });
-    animate();
+
+    const update = (dt) => {
+      time += dt;
+      const k = Math.min(1, dt * 6);
+      pointer.x += (pointer.tx - pointer.x) * k;
+      pointer.y += (pointer.ty - pointer.y) * k;
+      pointer.hover += (pointer.targetHover - pointer.hover) * k;
+      pulse = Math.max(0, pulse - dt * 0.9);
+      spin += (spinTarget - spin) * Math.min(1, dt * 3);
+
+      core.rotation.y = time * 0.22 + pointer.x * 0.7 + spin;
+      core.rotation.x = -pointer.y * 0.5 + Math.sin(time * 0.5) * 0.08;
+
+      orbits.forEach(({ group, node, speed }, i) => {
+        group.rotation.z += dt * speed * 0.35 * (i ? -1 : 1);
+        const a = time * speed + i;
+        node.position.set(Math.cos(a) * 2.2, Math.sin(a) * 2.2, 0);
+        node.scale.setScalar(1 + pulse * 1.5);
+      });
+      ringMat.opacity = 0.5 + pulse * 0.4 + pointer.hover * 0.15;
+
+      shared.uTime.value = time;
+      shared.uPointer.value.set(pointer.x, pointer.y);
+      shared.uHover.value = pointer.hover;
+      shared.uPulse.value = pulse;
+
+      spriteMat.opacity = spriteMat.userData.base + pulse * 0.4 + pointer.hover * 0.12 + 0.06 * Math.sin(time * 2);
+      glow.scale.setScalar(4.2 + pulse * 1.6 + pointer.hover * 0.4);
+    };
+
+    const draw = (dt) => {
+      update(dt);
+      renderer.render(scene, camera);
+    };
+
+    const frame = (now) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+      draw(dt);
+      raf = requestAnimationFrame(frame);
+    };
+    const start = () => {
+      if (running || still || !visible || document.hidden) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+    };
+    draw(0);
+
+    const place = (event) => {
+      const rect = wrap.getBoundingClientRect();
+      pointer.tx = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.ty = -(((event.clientY - rect.top) / rect.height) * 2 - 1);
+    };
+    const onEnter = (event) => { pointer.targetHover = 1; place(event); if (!running) draw(0.016); };
+    const onMove = (event) => { place(event); if (!running) draw(0.016); };
+    const onLeave = () => { pointer.targetHover = 0; pointer.tx = 0; pointer.ty = 0; if (!running) draw(0.016); };
+    const onClick = () => {
+      if (!still) pulse = 1;
+      spinTarget += Math.PI;
+      if (!running) draw(0.016);
+    };
+    wrap.addEventListener("pointerenter", onEnter);
+    wrap.addEventListener("pointermove", onMove);
+    wrap.addEventListener("pointerleave", onLeave);
+    wrap.addEventListener("click", onClick);
+
+    const onVisibility = () => (document.hidden ? stop() : start());
+    document.addEventListener("visibilitychange", onVisibility);
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start(); else stop();
+    });
+    seen.observe(wrap);
+    start();
 
     return () => {
+      stop();
+      seen.disconnect();
       themeWatch.disconnect();
-      cancelAnimationFrame(frame);
-      window.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("visibilitychange", onVisibility);
+      wrap.removeEventListener("pointerenter", onEnter);
+      wrap.removeEventListener("pointermove", onMove);
+      wrap.removeEventListener("pointerleave", onLeave);
+      wrap.removeEventListener("click", onClick);
       geometry.dispose();
-      material.dispose();
+      ringGeo.dispose();
+      nodeGeo.dispose();
+      ringMat.dispose();
+      nodeMat.dispose();
+      lineMat.dispose();
+      pointMat.dispose();
+      spriteMat.map.dispose();
+      spriteMat.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
+      renderer.domElement.remove();
     };
-  }, []);
+  }, [size]);
 
   return (
     <div
-      ref={containerRef}
-      style={{ width: "120px", height: "120px", background: "none" }}
+      ref={wrapRef}
+      className="orb"
+      style={{ width: size, height: size, touchAction: "pan-y", cursor: "pointer" }}
+      title="Tap the orb"
     />
   );
-};
-
-const vertexShader = `
-  uniform float u_time;
-
-  void main() {
-    // Wave distortion on vertices
-    float wave = sin(position.x * 5.0 + u_time * 5.0) * 0.15;
-    vec3 displacedPosition = position + normal * wave;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(displacedPosition, 1.0);
-  }
-`;
-
-const fragmentShader = `
-  uniform float u_time;
-
-  uniform vec3 u_base;
-  const vec3 yellow = vec3(0.929, 0.706, 0.216);
-
-  void main() {
-    // Less dense horizontal flickering lines
-    float line = fract(gl_FragCoord.y / 10.0 + u_time * 30.0);
-    vec3 color = mix(u_base, yellow, step(0.5, line));
-    gl_FragColor = vec4(color, u_base.r < 0.9 ? 0.85 : 0.5);
-  }
-`;
-
-export default RecalloVisual3D;
+}
