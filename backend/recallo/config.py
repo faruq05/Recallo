@@ -32,10 +32,16 @@ class Settings:
     embedding_model: str = "gemini-embedding-001"
     youtube_api_key: str = ""
     youtube_base_url: str = "https://www.googleapis.com/youtube/v3"
+    resend_api_key: str = ""
     brevo_api_key: str = ""
     mail_from: str = ""
     gmail_user: str = ""
     gmail_app_password: str = ""
+    # Any mail provider with SMTP, such as a personal webmail. Port 465 uses SSL, anything else STARTTLS.
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
     cron_secret: str = ""
     max_upload_bytes: int = 5 * 1024 * 1024
     daily_limit_user: int = 80

@@ -139,8 +139,10 @@ API (`backend/.env`):
 | `OPENROUTER_API_KEY` | No | Last backup for text |
 | `ALLOWED_ORIGINS`, `APP_URL` | Online | The website address |
 | `YOUTUBE_API_KEY` | No | Real video recommendations ([YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com), 100 searches a day) |
-| `BREVO_API_KEY`, `MAIL_FROM` | No | Email when hosted ([Brevo](https://www.brevo.com)) |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | No | Email when running on your PC |
+| `RESEND_API_KEY`, `MAIL_FROM` | No | Email when hosted ([Resend](https://resend.com)). `MAIL_FROM` must be on a domain verified in Resend |
+| `BREVO_API_KEY`, `MAIL_FROM` | No | Email when hosted, alternative to Resend ([Brevo](https://www.brevo.com)) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | No | Any mail account with SMTP, such as your webmail (port 587 or 465). Works on your PC; Render's free plan blocks SMTP |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | No | Gmail over SMTP when running on your PC |
 | `CRON_SECRET` | No | Protects the daily reminder job |
 | `ADMIN_SETUP_CODE`, `ADMIN_ENCRYPTION_KEY` | For the admin panel | Two different long random texts |
 | `TRUSTED_PROXIES` | Online | `1` behind Render |
@@ -200,7 +202,9 @@ every pull request.
 Optional:
 
 - **Google or GitHub sign-in:** enable the provider in Supabase.
-- **Emails:** add `BREVO_API_KEY` and `MAIL_FROM` to the API service.
+- **Emails:** add `RESEND_API_KEY` and `MAIL_FROM` to the API service. Resend is used first, then Brevo, then SMTP, then Gmail.
+- **Sign-up and password reset emails:** Supabase sends these, not the API. Its built-in mail is only for testing, so
+  add your mail account in Supabase under **Authentication > Emails > SMTP Settings**. This works on every Render plan.
 - **Videos:** add `YOUTUBE_API_KEY` to the API service.
 - **Daily reminders:** on GitHub add the repository variable `RECALLO_API_URL` and the secret
   `RECALLO_CRON_SECRET` (the `CRON_SECRET` value from Render).

@@ -45,7 +45,9 @@ services:
       # Optional: a free YouTube Data API v3 key shows real videos under each topic.
       - key: YOUTUBE_API_KEY
         sync: false
-      # Optional email through https://www.brevo.com (Render's free plan blocks SMTP).
+      # Optional email through https://resend.com or https://www.brevo.com (Render's free plan blocks SMTP).
+      - key: RESEND_API_KEY
+        sync: false
       - key: BREVO_API_KEY
         sync: false
       - key: MAIL_FROM
