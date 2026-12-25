@@ -126,3 +126,30 @@ def test_settings_read_smtp_variables_from_environment():
                            "GEMINI_API_KEY": "g", "SMTP_HOST": "mail.example.com", "SMTP_PORT": "465",
                            "SMTP_USER": "me@example.com", "SMTP_PASSWORD": "pw"})
     assert (s.smtp_host, s.smtp_port, s.smtp_user, s.smtp_password) == ("mail.example.com", 465, "me@example.com", "pw")
+
+
+def test_resend_is_preferred_and_posts_to_its_api(monkeypatch):
+    sent = []
+    monkeypatch.setattr(mail.requests, "post", lambda *a, **k: sent.append((a, k)) or _Ok())
+    m = mail.Mailer(settings(resend_api_key="re_test", mail_from="Recallo <hi@example.com>",
+                             brevo_api_key="b", smtp_host="mail.example.com", smtp_user="u", smtp_password="p"))
+    assert m.provider() == "resend"
+    assert m.send("to@example.com", "Hi", "<p>x</p>") is True
+    (args, kwargs), = sent
+    assert args == ("https://api.resend.com/emails",)
+    assert kwargs["headers"]["Authorization"] == "Bearer re_test"
+    assert kwargs["json"] == {"from": "Recallo <hi@example.com>", "to": ["to@example.com"],
+                              "subject": "Hi", "html": "<p>x</p>"}
+
+
+def test_resend_needs_a_verified_sender_address():
+    assert mail.Mailer(settings(resend_api_key="re_test")).enabled is False
+
+
+def test_resend_failure_is_reported_as_not_sent(monkeypatch):
+    class Refused:
+        def raise_for_status(self):
+            raise RuntimeError("403")
+    monkeypatch.setattr(mail.requests, "post", lambda *a, **k: Refused())
+    m = mail.Mailer(settings(resend_api_key="re_test", mail_from="hi@example.com"))
+    assert m.send("to@example.com", "Hi", "<p>x</p>") is False
