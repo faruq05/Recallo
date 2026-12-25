@@ -1,11 +1,12 @@
 """Email for exam results, reminders and admin invitations. Supabase sends the sign-up and
 password reset emails itself.
 
-Three ways to send, tried in this order:
-1. Brevo's web API (BREVO_API_KEY and MAIL_FROM), for free hosting.
-2. Any SMTP account, such as a personal webmail (SMTP_HOST, SMTP_USER, SMTP_PASSWORD).
-3. Gmail SMTP (GMAIL_USER and GMAIL_APP_PASSWORD).
-Render's free plan blocks outgoing SMTP, so options 2 and 3 work on your PC only.
+Four ways to send, tried in this order:
+1. Resend's web API (RESEND_API_KEY and MAIL_FROM), for free hosting. MAIL_FROM must be on a domain verified in Resend.
+2. Brevo's web API (BREVO_API_KEY and MAIL_FROM), for free hosting.
+3. Any SMTP account, such as a personal webmail (SMTP_HOST, SMTP_USER, SMTP_PASSWORD).
+4. Gmail SMTP (GMAIL_USER and GMAIL_APP_PASSWORD).
+Render's free plan blocks outgoing SMTP, so options 3 and 4 work on your PC only.
 """
 import logging
 import smtplib
@@ -24,6 +25,8 @@ class Mailer:
 
     def provider(self) -> str | None:
         s = self.settings
+        if s.resend_api_key and s.mail_from:
+            return "resend"
         if s.brevo_api_key and s.mail_from:
             return "brevo"
         if s.smtp_host and s.smtp_user and s.smtp_password:
@@ -42,7 +45,9 @@ class Mailer:
             log.info("Email is not configured, so nothing was sent")
             return False
         try:
-            if provider == "brevo":
+            if provider == "resend":
+                self._resend(to, subject, html)
+            elif provider == "brevo":
                 self._brevo(to, subject, html)
             elif provider == "smtp":
                 self._smtp(to, subject, html)
@@ -55,6 +60,14 @@ class Mailer:
 
     def send_later(self, to: str, subject: str, html: str) -> None:
         threading.Thread(target=self.send, args=(to, subject, html), daemon=True).start()
+
+    def _resend(self, to, subject, html):
+        requests.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {self.settings.resend_api_key}", "User-Agent": "recallo"},
+            json={"from": self.settings.mail_from, "to": [to], "subject": subject, "html": html},
+            timeout=20,
+        ).raise_for_status()
 
     def _brevo(self, to, subject, html):
         requests.post(

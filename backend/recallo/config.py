@@ -32,6 +32,7 @@ class Settings:
     embedding_model: str = "gemini-embedding-001"
     youtube_api_key: str = ""
     youtube_base_url: str = "https://www.googleapis.com/youtube/v3"
+    resend_api_key: str = ""
     brevo_api_key: str = ""
     mail_from: str = ""
     gmail_user: str = ""
