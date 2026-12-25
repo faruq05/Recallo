@@ -129,23 +129,3 @@
 /* Very narrow phones: the page's own buttons already lead into the app. */
 @media (max-width: 339px) { .site-header .btn { display: none; } }
 
-/* Home page: soft gold light that drifts behind everything. Only transforms move, so it stays cheap. */
-.home { position: relative; isolation: isolate; }
-.home::before, .home::after { content: ""; position: fixed; inset: -30vmax; z-index: -1; pointer-events: none; will-change: transform; }
-.home::before {
-  background:
-    radial-gradient(32% 30% at 25% 30%, var(--drift-1), transparent 70%),
-    radial-gradient(28% 32% at 72% 68%, var(--drift-2), transparent 70%);
-  animation: drift-a 18s ease-in-out infinite alternate;
-}
-.home::after {
-  background:
-    radial-gradient(26% 28% at 70% 24%, var(--drift-3), transparent 70%),
-    radial-gradient(30% 26% at 30% 74%, var(--drift-1), transparent 70%);
-  animation: drift-b 24s ease-in-out infinite alternate;
-}
-.home { --drift-1: #edb43742; --drift-2: #e4780036; --drift-3: #ffd97329; }
-[data-theme="light"] .home { --drift-1: #edb43755; --drift-2: #ff9d2e33; --drift-3: #ffd97355; }
-@keyframes drift-a { from { transform: translate3d(-10vmax, -6vmax, 0) rotate(0deg); } to { transform: translate3d(12vmax, 8vmax, 0) rotate(24deg) scale(1.15); } }
-@keyframes drift-b { from { transform: translate3d(10vmax, 6vmax, 0) scale(1.1); } to { transform: translate3d(-12vmax, -8vmax, 0) rotate(-28deg); } }
-@media (prefers-reduced-motion: reduce) { .home::before, .home::after { animation: none; } }
