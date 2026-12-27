@@ -57,6 +57,7 @@
 .pick strong, .pick .small { display: block; }
 .exam-intro { display: grid; justify-items: start; gap: 1.25rem; padding: clamp(1.5rem, 4vw, 2.75rem); }
 .exam-intro .chip { white-space: normal; }
+.exam-level { display: grid; justify-items: start; gap: .5rem; }
 .exam-intro ul { display: grid; gap: 1rem; }
 .exam-intro li { display: flex; align-items: center; gap: 1rem; }
 .exam-intro li strong, .exam-intro li .muted { display: block; }

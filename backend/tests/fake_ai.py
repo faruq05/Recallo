@@ -69,7 +69,7 @@ def answer(body: dict) -> str:
     system = body["messages"][0]["content"]
     prompt = body["messages"][-1]["content"]
     if "exam questions from study material" in system:
-        count = int(re.search(r"Write (\d+) challenging", prompt).group(1))
+        count = int(re.search(r"Write (\d+) (?:easy|medium|hard)", prompt).group(1))
         questions = []
         for _ in range(count):
             n = next(counter)

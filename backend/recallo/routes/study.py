@@ -43,11 +43,14 @@ def open_exam():
 @login_required
 def start_exam():
     topic_id = as_uuid(json_body().get("topic_id"), "topic")
+    difficulty = json_body().get("difficulty") or exams.DEFAULT_DIFFICULTY
+    if not isinstance(difficulty, str) or difficulty not in exams.DIFFICULTIES:
+        raise ApiError("Choose easy, medium or hard.")
     app = services()
     if not exams.open_exam(app, g.user.id, topic_id):
         exams.owned_topic(app, g.user.id, topic_id)
         use_ai(g.user, feature="exams")
-    return jsonify(exams.start_exam(app, g.user.id, topic_id))
+    return jsonify(exams.start_exam(app, g.user.id, topic_id, difficulty))
 
 
 @bp.post("/exams/<uuid:exam_id>/submit")

@@ -12,6 +12,12 @@ import { supabase } from "../lib/supabase";
 import { useFeedback } from "../context/FeedbackContext";
 
 const LETTERS = "ABCD";
+const LEVELS = [
+  ["easy", "Easy", "Key facts and definitions from your notes."],
+  ["medium", "Medium", "Understanding and applying the ideas."],
+  ["hard", "Hard", "Analysis, tricky cases and combined ideas."],
+];
+const levelName = (value) => LEVELS.find(([level]) => level === value)?.[1];
 const clock = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 const storageKey = (examId) => `exam-answers-${examId}`;
 const loadChoices = () => read(topicsQuery("not_archived"));
@@ -77,6 +83,7 @@ export default function Exam() {
   const [secondsLeft, setSecondsLeft] = useState(600);
   const [busy, setBusy] = useState(false);
   const [position, setPosition] = useState(0);
+  const [level, setLevel] = useState("medium");
   const deadline = useRef(0);
   const submitted = useRef(false);
 
@@ -116,7 +123,7 @@ export default function Exam() {
   const start = async () => {
     setBusy(true);
     try {
-      begin(await api("/exams", { method: "POST", body: { topic_id: topicId } }));
+      begin(await api("/exams", { method: "POST", body: { topic_id: topicId, difficulty: level } }));
     } catch (error) {
       notify(error.message, "danger");
     } finally {
@@ -211,6 +218,15 @@ export default function Exam() {
               <li key={title}><span className="icon-tile"><Icon size={21} /></span><span><strong>{title}</strong><span className="muted">{text}</span></span></li>
             ))}
           </ul>
+          <div className="exam-level">
+            <strong id="exam-level">Difficulty</strong>
+            <div className="segmented" role="group" aria-labelledby="exam-level">
+              {LEVELS.map(([value, label]) => (
+                <button key={value} type="button" className={level === value ? "active" : ""} aria-pressed={level === value} disabled={busy} onClick={() => setLevel(value)}>{label}</button>
+              ))}
+            </div>
+            <span className="small muted">{LEVELS.find(([value]) => value === level)[2]}</span>
+          </div>
           <button type="button" className="btn btn-cs btn-lg" onClick={start} disabled={busy}>
             {busy ? "Writing your questions…" : <>Start exam <ArrowRight size={19} /></>}
           </button>
@@ -241,7 +257,7 @@ export default function Exam() {
       <div className="exam-body">
         <div className="exam-column">
           <div className="row-flex between small">
-            <strong>Question {position + 1} of {total}</strong>
+            <strong>Question {position + 1} of {total} · {levelName(exam.difficulty)}</strong>
             <span className="muted">{answered} answered</span>
           </div>
           <Meter value={(answered / total) * 100} label="Questions answered" />
