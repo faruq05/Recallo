@@ -5,7 +5,7 @@ from flask import Blueprint, g, jsonify, request
 
 from ..auth import forget_logins, login_required
 from ..errors import ApiError
-from ..services import reminders
+from ..services import personalise, reminders
 from ..services.account import delete_profile
 from ..web import json_body, services
 
@@ -37,6 +37,18 @@ def save_settings():
             values[name] = body[name]
     services().db.table("user_settings").upsert({"user_id": g.user.id, **values}).execute()
     return jsonify(values)
+
+
+@bp.get("/personalisation")
+@login_required
+def get_personalisation():
+    return jsonify(personalise.load(services(), g.user.id))
+
+
+@bp.put("/personalisation")
+@login_required
+def save_personalisation():
+    return jsonify(personalise.save(services(), g.user.id, json_body()))
 
 
 @bp.post("/account/delete")
