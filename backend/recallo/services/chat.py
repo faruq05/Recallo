@@ -2,7 +2,7 @@
 from datetime import datetime, timezone
 
 from ..errors import ApiError
-from . import documents, mindmaps
+from . import documents, mindmaps, personalise
 from .ai import STYLE
 
 SYSTEM_PROMPT = (
@@ -63,13 +63,14 @@ def reply(app, *, user_id, message: str, mode: str, conversation_id, anonymous_h
     else:
         history = [] if user_id else clean_history(anonymous_history)
 
-    title, system = None, SYSTEM_PROMPT
+    about_student = personalise.context(app, user_id)
+    title, system = None, SYSTEM_PROMPT + about_student
     if map_node:
         title, about = mindmaps.node_context(app, user_id, *map_node)
         system += "\n\n" + about
 
     if mode == "document":
-        answer = documents.document_reply(app, user_id, message, history, file_id)
+        answer = documents.document_reply(app, user_id, message, history, file_id, about_student)
     else:
         answer = app.llm.complete(
             [{"role": "system", "content": system}, *history, {"role": "user", "content": message}])
