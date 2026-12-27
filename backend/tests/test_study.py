@@ -1,3 +1,4 @@
+import fake_ai
 from conftest import STUDY_PAGES, pdf_form
 
 
@@ -117,3 +118,32 @@ def test_reminders_are_sent_once_a_day(client, app, alice):
     reminders.send_due_reminders(services)
     reminders.send_due_reminders(services)
     assert sent.count(alice.email) == 1
+
+
+def test_exam_difficulty_is_chosen_stored_and_repeated_only_at_the_same_level(client, app, alice):
+    topic_id = make_topics(client, alice)[0]["topic_id"]
+    db = app.extensions["recallo"].db
+
+    def start(level=None):
+        body = {"topic_id": topic_id, **({"difficulty": level} if level else {})}
+        return client.post("/api/exams", json=body, headers=alice.headers)
+
+    def finish(exam):
+        client.post(f"/api/exams/{exam['exam_id']}/submit", json={"answers": {}}, headers=alice.headers)
+
+    def levels(exam):
+        ids = [q["question_id"] for q in exam["questions"]]
+        return {r["difficulty"] for r in db.table("quiz_questions").select("difficulty")
+                .in_("question_id", ids).execute().data}
+
+    assert start("impossible").status_code == 400
+    before = len(fake_ai.requests_seen)
+    hard = start("hard").json
+    assert hard["difficulty"] == "hard" and levels(hard) == {"hard"}
+    assert "Write 10 hard questions" in str(fake_ai.requests_seen[before:])
+    finish(hard)
+    easy = start("easy").json
+    assert easy["difficulty"] == "easy" and levels(easy) == {"easy"}
+    assert not {q["question_id"] for q in easy["questions"]} & {q["question_id"] for q in hard["questions"]}
+    finish(easy)
+    assert start().json["difficulty"] == "medium"
