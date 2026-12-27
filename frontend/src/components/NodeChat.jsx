@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useOutletContext } from "react-router-dom";
 import TextareaAutosize from "react-textarea-autosize";
-import { ArrowUp, Maximize2, Minus, Square, X } from "lucide-react";
+import { ArrowUp, Maximize2, Minus, Square } from "lucide-react";
 import IconButton from "./IconButton";
 import Markdown from "./Markdown";
+import RecalloVisual3D from "./RecalloVisual3D";
 import { api } from "../lib/api";
 import "../styles/chat.css";
 import "../node-chat.css";
@@ -16,12 +17,17 @@ const EDGE = 8;
 let nextId = 1;
 const message = (type, text, note) => ({ id: nextId++, type, text, note });
 
-/** The minimized chat: a Recallo logo that can be dragged anywhere and pressed to reopen. */
-function ChatLogo({ title, unread, thinking, spot, setSpot, onOpen, aboveComposer }) {
+const inside = (left, top, element) => ({
+  left: Math.max(EDGE, Math.min(left, window.innerWidth - element.offsetWidth - EDGE)),
+  top: Math.max(EDGE, Math.min(top, window.innerHeight - element.offsetHeight - EDGE)),
+});
+
+/** The floating orb. It stays on screen, can be dragged, and opens the chat when tapped. */
+function ChatOrb({ title, unread, thinking, spot, setSpot, onOpen, aboveComposer }) {
   const button = useRef(null);
   const drag = useRef(null);
 
-  // Keep the logo on screen when the window shrinks or a phone is turned.
+  // Keep the orb on screen when the window shrinks or a phone is turned.
   useEffect(() => {
     const keepInside = () => setSpot((old) => old && inside(old.left, old.top, button.current));
     keepInside();
@@ -31,10 +37,10 @@ function ChatLogo({ title, unread, thinking, spot, setSpot, onOpen, aboveCompose
 
   // Without this a quick flick counts as a scroll, and the browser ignores the next tap.
   useEffect(() => {
-    const logo = button.current;
+    const orb = button.current;
     const claim = (event) => event.preventDefault();
-    logo.addEventListener("touchmove", claim, { passive: false });
-    return () => logo.removeEventListener("touchmove", claim);
+    orb.addEventListener("touchmove", claim, { passive: false });
+    return () => orb.removeEventListener("touchmove", claim);
   }, []);
 
   const start = (event) => {
@@ -60,39 +66,39 @@ function ChatLogo({ title, unread, thinking, spot, setSpot, onOpen, aboveCompose
     if (!moved) onOpen();
   };
 
-  const label = `Open chat about ${title}${unread ? ", new answer" : ""}`;
+  const label = title ? `Open chat about ${title}${unread ? ", new answer" : ""}` : "Open Recallo chat";
   return (
-    <button type="button" ref={button} className={`node-chat-logo ${aboveComposer ? "above-composer" : ""}`}
+    <button type="button" ref={button}
+      className={`node-chat-logo ${aboveComposer ? "above-composer" : ""} ${thinking ? "thinking" : ""}`}
       style={spot ? { left: spot.left, top: spot.top, right: "auto", bottom: "auto" } : undefined}
       aria-label={label} title={label}
       onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={click}>
-      <img src="/favicon.png" alt="" draggable="false" className={thinking ? "thinking" : ""} />
+      <span className="node-chat-orb" aria-hidden="true"><RecalloVisual3D size={56} /></span>
       {unread && <span className="node-chat-dot" />}
     </button>
   );
 }
 
-const inside = (left, top, element) => ({
-  left: Math.max(EDGE, Math.min(left, window.innerWidth - element.offsetWidth - EDGE)),
-  top: Math.max(EDGE, Math.min(top, window.innerHeight - element.offsetHeight - EDGE)),
-});
-
 /**
- * A small chat about one mind map box, shown over the page. `asked` is { mapId, nodeId, title }.
- * Each box keeps its own chat while the page is open.
+ * The Recallo chat over a mind map. The orb is always on the page. Tapping it opens the chat,
+ * and minimizing the chat goes back to the orb. `asked` is { mapId, nodeId, title } for the box
+ * being asked about; until a box is picked the chat only asks the student to choose one.
  */
-export default function NodeChat({ asked, onClose, aboveComposer }) {
+export default function NodeChat({ asked }) {
   const { refreshHistory } = useOutletContext();
   const [chats, setChats] = useState({});
-  const [minimized, setMinimized] = useState(false);
+  const [minimized, setMinimized] = useState(true);
   const [unread, setUnread] = useState(false);
-  const [spot, setSpot] = useState(null);
+  const [orbSpot, setOrbSpot] = useState(null);
+  const [windowSpot, setWindowSpot] = useState(null);
   const controllers = useRef({});
   const scroller = useRef(null);
   const field = useRef(null);
+  const windowBox = useRef(null);
+  const dragWindow = useRef(null);
 
-  const key = asked && `${asked.mapId}:${asked.nodeId}`;
-  const chat = chats[key] ?? EMPTY;
+  const key = asked ? `${asked.mapId}:${asked.nodeId}` : null;
+  const chat = (key && chats[key]) || EMPTY;
   const { messages, input, loading, conversationId } = chat;
 
   const change = (id, update) => setChats((all) => {
@@ -100,16 +106,16 @@ export default function NodeChat({ asked, onClose, aboveComposer }) {
     return { ...all, [id]: { ...old, ...(typeof update === "function" ? update(old) : update) } };
   });
 
-  // Asking again, even about the same box, brings the window back.
-  useEffect(() => { setMinimized(false); }, [asked]);
+  // Picking a box, even the same one again, opens the chat.
+  useEffect(() => { if (asked) setMinimized(false); }, [asked]);
 
-  const open = !!asked && !minimized;
+  const open = !minimized;
   useEffect(() => {
     if (!open) return;
     setUnread(false);
     // On a phone this would cover the answer with the keyboard.
-    if (window.matchMedia("(pointer: fine)").matches) field.current?.focus();
-  }, [open, key]);
+    if (asked && window.matchMedia("(pointer: fine)").matches) field.current?.focus();
+  }, [open, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
@@ -124,10 +130,28 @@ export default function NodeChat({ asked, onClose, aboveComposer }) {
     return () => Object.values(running).forEach((controller) => controller.abort());
   }, []);
 
-  if (!asked) return null;
+  // Keep the open window on screen when the window shrinks or a phone is turned.
+  useEffect(() => {
+    const keepInside = () => setWindowSpot((old) => old && windowBox.current && inside(old.left, old.top, windowBox.current));
+    window.addEventListener("resize", keepInside);
+    return () => window.removeEventListener("resize", keepInside);
+  }, []);
+
+  const grabWindow = (event) => {
+    if (event.button !== 0 || event.target.closest("button, a")) return;
+    const box = windowBox.current.getBoundingClientRect();
+    dragWindow.current = { x: event.clientX, y: event.clientY, left: box.left, top: box.top };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  const moveWindow = (event) => {
+    const from = dragWindow.current;
+    if (!from) return;
+    setWindowSpot(inside(from.left + event.clientX - from.x, from.top + event.clientY - from.y, windowBox.current));
+  };
+  const releaseWindow = () => { dragWindow.current = null; };
 
   const send = async (text) => {
-    if (!text || loading) return;
+    if (!asked || !text || loading) return;
     const id = key;
     const controller = new AbortController();
     controllers.current[id] = controller;
@@ -155,18 +179,20 @@ export default function NodeChat({ asked, onClose, aboveComposer }) {
   };
 
   const minimize = () => setMinimized(true);
+  const title = asked?.title;
 
   return createPortal(minimized ? (
-    <ChatLogo title={asked.title} unread={unread} thinking={loading} spot={spot} setSpot={setSpot}
-      onOpen={() => setMinimized(false)} aboveComposer={aboveComposer} />
+    <ChatOrb title={title} unread={unread} thinking={loading} spot={orbSpot} setSpot={setOrbSpot}
+      onOpen={() => setMinimized(false)} aboveComposer={false} />
   ) : (
-    <section className="node-chat" role="dialog" aria-label={`Chat about ${asked.title}`}
+    <section className="node-chat" role="dialog" aria-label={asked ? `Chat about ${title}` : "Recallo chat"}
+      ref={windowBox} style={windowSpot ? { left: windowSpot.left, top: windowSpot.top, right: "auto", bottom: "auto" } : undefined}
       onKeyDown={(e) => { if (e.key === "Escape") minimize(); }}>
-      <header className="node-chat-head">
-        <img src="/favicon.png" alt="" />
+      <header className="node-chat-head" onPointerDown={grabWindow} onPointerMove={moveWindow}
+        onPointerUp={releaseWindow} onPointerCancel={releaseWindow}>
         <div className="node-chat-title">
-          <span className="small muted">Asking about</span>
-          <strong title={asked.title}>{asked.title}</strong>
+          <span className="small muted">{asked ? "Asking about" : "Recallo"}</span>
+          <strong title={title}>{asked ? title : "Pick a box on the map"}</strong>
         </div>
         {conversationId && (
           <Link to={`/chat/${conversationId}`} className="icon-btn" onClick={minimize}
@@ -175,16 +201,20 @@ export default function NodeChat({ asked, onClose, aboveComposer }) {
           </Link>
         )}
         <IconButton label="Minimize chat" onClick={minimize}><Minus size={18} /></IconButton>
-        <IconButton label="Close chat" onClick={onClose}><X size={18} /></IconButton>
       </header>
 
       <div className="node-chat-scroll" ref={scroller} aria-live="polite">
-        {messages.length === 0 && (
+        {asked && messages.length === 0 && (
           <div className="node-chat-hello">
             <p className="muted">What would you like to know about <strong>{asked.title}</strong>?</p>
             {STARTERS.map((text) => (
               <button key={text} type="button" className="btn btn-sm btn-ghost" onClick={() => send(text)}>{text}</button>
             ))}
+          </div>
+        )}
+        {!asked && (
+          <div className="node-chat-hello">
+            <p className="muted">Tap any box on the map and I will answer questions about it here.</p>
           </div>
         )}
         {messages.map((m) => m.type === "user" ? (
@@ -201,10 +231,11 @@ export default function NodeChat({ asked, onClose, aboveComposer }) {
           minRows={1}
           maxRows={4}
           maxLength={8000}
-          aria-label={`Ask about ${asked.title}`}
-          placeholder="Ask about this box"
+          disabled={!asked}
+          aria-label={asked ? `Ask about ${title}` : "Ask about a box on the map"}
+          placeholder={asked ? "Ask about this box" : "Tap a box first"}
           value={input}
-          onChange={(e) => change(key, { input: e.target.value })}
+          onChange={(e) => key && change(key, { input: e.target.value })}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
               e.preventDefault();
@@ -215,7 +246,7 @@ export default function NodeChat({ asked, onClose, aboveComposer }) {
         {loading ? (
           <button type="button" className="send stop" onClick={() => controllers.current[key]?.abort()} aria-label="Stop" title="Stop"><Square size={13} fill="currentColor" /></button>
         ) : (
-          <button type="button" className="send" onClick={() => send(input.trim())} disabled={!input.trim()} aria-label="Send" title="Send"><ArrowUp size={18} /></button>
+          <button type="button" className="send" onClick={() => send(input.trim())} disabled={!asked || !input.trim()} aria-label="Send" title="Send"><ArrowUp size={18} /></button>
         )}
       </div>
     </section>

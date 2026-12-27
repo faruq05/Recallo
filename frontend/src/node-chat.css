@@ -1,7 +1,7 @@
 /* The small chat window over a mind map, and the logo it shrinks to. */
-.node-chat { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; display: flex; flex-direction: column; width: 390px; height: min(560px, calc(100dvh - 2.5rem)); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-1); box-shadow: var(--shadow); overflow: hidden; transform-origin: 100% 100%; animation: pop var(--enter); }
-.node-chat-head { display: flex; align-items: center; gap: .25rem; padding: .55rem .5rem .55rem .9rem; border-bottom: 1px solid var(--line-soft); background: var(--surface-3); }
-.node-chat-head img { width: 28px; height: 27px; margin-right: .4rem; }
+.node-chat { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; display: flex; flex-direction: column; width: 390px; height: min(560px, calc(100dvh - 2.5rem)); min-width: 280px; min-height: 320px; max-width: calc(100vw - 1rem); max-height: calc(100dvh - 1rem); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-1); box-shadow: var(--shadow); overflow: hidden; resize: both; transform-origin: 100% 100%; animation: pop var(--enter); }
+.node-chat-head { display: flex; align-items: center; gap: .25rem; padding: .55rem .5rem .55rem .9rem; border-bottom: 1px solid var(--line-soft); background: var(--surface-3); cursor: move; touch-action: none; user-select: none; }
+.node-chat-head button, .node-chat-head a { cursor: pointer; }
 .node-chat-title { flex: 1; min-width: 0; line-height: 1.3; }
 .node-chat-title > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .node-chat-title strong { color: var(--ink-strong); }
@@ -15,18 +15,15 @@
 .node-chat-composer textarea { flex: 1; min-width: 0; }
 .node-chat-composer .send { width: 36px; height: 36px; }
 
-.node-chat-logo { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; display: grid; place-items: center; width: 60px; height: 60px; padding: 0; border: 1px solid var(--gold); border-radius: 50%; background: var(--surface-3); box-shadow: var(--shadow), 0 0 0 5px var(--glow); cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; animation: pop var(--enter); }
+.node-chat-logo { position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 1030; display: grid; place-items: center; width: 68px; height: 68px; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: grab; touch-action: none; user-select: none; -webkit-touch-callout: none; animation: pop var(--enter); }
 .node-chat-logo:active { cursor: grabbing; }
-.node-chat-logo img { width: 36px; height: 35px; pointer-events: none; animation: wobble 3.2s ease-in-out infinite; }
-.node-chat-logo:active img { animation-play-state: paused; }
-.node-chat-logo img.thinking { animation: spin 2.4s cubic-bezier(.6, 0, .4, 1) infinite; }
-.node-chat-dot { position: absolute; top: 2px; right: 2px; width: 14px; height: 14px; border: 2px solid var(--surface-3); border-radius: 50%; background: var(--danger); }
+.node-chat-orb { display: block; width: 56px; height: 56px; border-radius: 50%; pointer-events: none; filter: drop-shadow(0 0 10px var(--glow)); }
+.node-chat-logo.thinking .node-chat-orb { animation: orb-breathe 1.6s ease-in-out infinite; }
+.node-chat-dot { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; border: 2px solid var(--surface-3); border-radius: 50%; background: var(--danger); }
 .node-chat-logo.above-composer { bottom: 10.5rem; }
-@keyframes wobble {
-  0%, 100% { transform: rotate(-7deg); }
-  25% { transform: rotate(6deg) translateY(-1px); }
-  50% { transform: rotate(-5deg) translateY(1px); }
-  75% { transform: rotate(8deg); }
+@keyframes orb-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
 }
 
 @media (max-width: 899px) {
@@ -36,7 +33,8 @@
 }
 @media (max-width: 599px) {
   .node-chat { right: .5rem; left: .5rem; bottom: calc(.5rem + env(safe-area-inset-bottom)); width: auto; height: min(68dvh, 560px); }
-  .node-chat-logo { width: 54px; height: 54px; }
+  .node-chat-logo { width: 62px; height: 62px; }
+  .node-chat-orb { width: 52px; height: 52px; }
   /* Above the buttons under the map. */
   .node-chat-logo:not(.above-composer) { bottom: calc(10.25rem + env(safe-area-inset-bottom)); }
   /* 16px stops iPhones from zooming in when the box is tapped. */
