@@ -3,7 +3,7 @@ import { Check, ChevronsDownUp, ChevronsUpDown, Maximize, Minus, Plus, RotateCcw
 import IconButton from "./IconButton";
 import { Meter } from "./Meter";
 import { read } from "../lib/data";
-import { arrange, foldable, formatMinutes, layout, minutesOf, NODE, stepsOf } from "../lib/mindmap";
+import { arrange, foldable, formatMinutes, layout, longLayout, minutesOf, NODE, stepsOf } from "../lib/mindmap";
 import { supabase } from "../lib/supabase";
 import { useFeedback } from "../context/FeedbackContext";
 import "../mindmap.css";
@@ -14,6 +14,7 @@ const MAX_SCALE = 1.6;
 const clamp = (value) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, value));
 
 // Where the student has moved boxes is remembered on this device.
+const PHONE = "(max-width: 575px)";
 const storageKey = (mapId) => `recallo-map-layout-${mapId}`;
 const savedOffsets = (mapId) => {
   try {
@@ -24,7 +25,14 @@ const savedOffsets = (mapId) => {
 };
 
 /** The line from a box to one under it: curved to a main branch, elbowed to a step. */
-function link(from, to, depth) {
+function link(from, to, depth, long) {
+  if (long) {
+    const x = from.x + NODE.width;
+    const y1 = from.y + NODE.height / 2;
+    const y2 = to.y + NODE.height / 2;
+    const middle = (x + to.x) / 2;
+    return `M${x} ${y1} C${middle} ${y1} ${middle} ${y2} ${to.x} ${y2}`;
+  }
   const bottom = from.y + NODE.height;
   const trunk = from.x + 14;
   const middleY = to.y + NODE.height / 2;
@@ -49,8 +57,20 @@ export default function MindMap({ map, onChange, onAsk }) {
   const [offsets, setOffsets] = useState(() => savedOffsets(map.map_id));
   const nodeDrag = useRef(null);
 
-  const tree = useMemo(() => layout(root, folded), [root, folded]);
-  const { nodes, width, height } = useMemo(() => arrange(tree.nodes, offsets), [tree, offsets]);
+  // Phones get the long left-to-right map, which scrolls with a swipe; wider screens get the tree.
+  const [long, setLong] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const phone = window.matchMedia(PHONE);
+    const change = () => setLong(phone.matches);
+    phone.addEventListener("change", change);
+    return () => phone.removeEventListener("change", change);
+  }, []);
+
+  const tree = useMemo(() => (long ? longLayout : layout)(root, folded), [root, folded, long]);
+  const { nodes, width, height } = useMemo(
+    () => (long ? arrange(tree.nodes, {}, NODE.longPad) : arrange(tree.nodes, offsets)),
+    [tree, offsets, long],
+  );
   const done = useMemo(() => new Set(map.done_steps), [map.done_steps]);
   const isDone = (node) => stepsOf(node).every((id) => done.has(id));
   const selected = nodes.find((n) => n.node.id === selectedId)?.node;
@@ -59,20 +79,33 @@ export default function MindMap({ map, onChange, onAsk }) {
   const fit = useCallback((smallest = MIN_SCALE) => {
     const box = canvas.current;
     const next = Math.min(1, Math.max(smallest, Math.min(box.clientWidth / width, box.clientHeight / height)));
-    const middle = nodes[0].x + NODE.width / 2;
-    focusPoint.current = { scale: next, x: middle, y: 0, left: box.clientWidth / 2, top: 0 };
+    // Keep the title in view: halfway down the long map, or centred above the tree.
+    const point = long
+      ? { x: 0, y: nodes[0].y + NODE.height / 2, left: 0, top: box.clientHeight / 2 }
+      : { x: nodes[0].x + NODE.width / 2, y: 0, left: box.clientWidth / 2, top: 0 };
+    focusPoint.current = { scale: next, ...point };
     setScale(next);
     // Covers the case where the scale did not change.
-    box.scrollTo(middle * next - box.clientWidth / 2, 0);
-  }, [nodes, width, height]);
+    box.scrollTo(point.x * next - point.left, point.y * next - point.top);
+  }, [nodes, width, height, long]);
 
   // Show the whole map at first if it stays readable, otherwise start at the title.
-  const fitted = useRef(false);
+  // Done again when the screen changes enough to need it, such as a turned tablet.
+  const [boxWidth, setBoxWidth] = useState(0);
+  useEffect(() => {
+    const box = canvas.current;
+    const watch = new ResizeObserver(() =>
+      setBoxWidth((old) => (Math.abs(box.clientWidth - old) > 80 ? box.clientWidth : old)));
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, []);
+  const fitted = useRef("");
   useLayoutEffect(() => {
-    if (fitted.current) return;
-    fitted.current = true;
+    const shape = `${long}:${boxWidth}`;
+    if (fitted.current === shape) return;
+    fitted.current = shape;
     fit(0.7);
-  }, [fit]);
+  }, [fit, long, boxWidth]);
 
   // Zooming keeps the same point of the map in the same place on screen.
   const zoom = useCallback((factor, left, top) => {
@@ -133,7 +166,7 @@ export default function MindMap({ map, onChange, onAsk }) {
   const grabNode = (event, item) => {
     event.stopPropagation();
     drag.current = null;
-    if (event.button !== 0 || event.target.closest(".mindmap-fold")) return;
+    if (long || event.button !== 0 || event.target.closest(".mindmap-fold")) return;
     // The subtree moves together, so none of it may leave the left or top edge.
     const under = new Set([item.node.id]);
     let left = item.x;
@@ -222,7 +255,7 @@ export default function MindMap({ map, onChange, onAsk }) {
   const minutes = selected ? minutesOf(selected) : 0;
 
   return (
-    <div className="mindmap">
+    <div className={`mindmap ${long ? "mindmap-long" : ""}`}>
       <div className="mindmap-bar">
         <div className="mindmap-progress">
           <Meter value={percent} label="Plan progress" />
@@ -234,7 +267,9 @@ export default function MindMap({ map, onChange, onAsk }) {
           <IconButton label="Zoom out" onClick={() => zoom(1 / 1.2)}><ZoomOut size={18} /></IconButton>
           <IconButton label="Zoom in" onClick={() => zoom(1.2)}><ZoomIn size={18} /></IconButton>
           <IconButton label="Fit to screen" onClick={() => fit()}><Maximize size={18} /></IconButton>
-          <IconButton label="Reset box positions" disabled={!Object.keys(offsets).length} onClick={resetLayout}><RotateCcw size={18} /></IconButton>
+          {!long && (
+            <IconButton label="Reset box positions" disabled={!Object.keys(offsets).length} onClick={resetLayout}><RotateCcw size={18} /></IconButton>
+          )}
         </div>
       </div>
 
@@ -251,7 +286,7 @@ export default function MindMap({ map, onChange, onAsk }) {
           <div className="mindmap-stage" style={{ width, height, transform: `scale(${scale})` }}>
             <svg width={width} height={height} aria-hidden="true">
               {nodes.filter((n) => n.parent).map((n) => (
-                <path key={n.node.id} d={link(n.parent, n, n.depth)} stroke={COLORS[n.branch % COLORS.length]} />
+                <path key={n.node.id} d={link(n.parent, n, n.depth, long)} stroke={COLORS[n.branch % COLORS.length]} />
               ))}
             </svg>
             {nodes.map((item) => {
@@ -302,7 +337,7 @@ export default function MindMap({ map, onChange, onAsk }) {
             </div>
           </>
         ) : (
-          <p className="mb-0 muted">Choose a box to see what to do and tick it off. Drag boxes to arrange them, or drag the background to move around.</p>
+          <p className="mb-0 muted">Choose a box to see what to do and tick it off. {long ? "Swipe to move around the map." : "Drag boxes to arrange them, or drag the background to move around."}</p>
         )}
       </div>
     </div>

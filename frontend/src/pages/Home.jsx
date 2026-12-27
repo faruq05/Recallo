@@ -5,6 +5,7 @@ import AboutSection from "../components/AboutSection";
 import Demo from "../components/Demo";
 import Footer from "../components/Footer";
 import Header from "../components/Header";
+import HomeOrb from "../components/HomeOrb";
 import banner from "../assets/recallo_banner.webp";
 
 const STEPS = [
@@ -30,6 +31,7 @@ export default function Home() {
 
   return (
     <div className="site home">
+      <HomeOrb />
       <Header />
       <main>
         <section className="hero">

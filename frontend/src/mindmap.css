@@ -25,6 +25,11 @@
 .mindmap-title:active { cursor: grabbing; }
 .mindmap-fold { position: absolute; left: 2px; bottom: -12px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: var(--branch); color: var(--black); }
 
+/* The long map on phones: boxes stay put, so a swipe on them scrolls. */
+.mindmap-long .mindmap-node { touch-action: auto; }
+.mindmap-long .mindmap-title { cursor: pointer; }
+.mindmap-long .mindmap-fold { left: auto; bottom: auto; right: -12px; top: calc(50% - 12px); }
+
 .mindmap-detail { padding: .9rem 1.1rem; border-top: 1px solid var(--line-soft); background: var(--surface-3); max-height: 40%; overflow-y: auto; }
 
 .mindmap-page { display: flex; flex-direction: column; height: 100%; padding: 1rem 1.25rem 1.25rem; }

@@ -1,6 +1,6 @@
 /** Working out where each mind map node goes, and how much of the plan is done. */
 
-export const NODE = { width: 220, height: 62, gapX: 32, gapY: 18, level: 56, indent: 28 };
+export const NODE = { width: 220, height: 62, gapX: 32, gapY: 18, level: 56, indent: 28, longPad: 24, longGapX: 56, longGapY: 14 };
 // Room around the map, so there is space to drag a box left or up.
 const PAD = 60;
 
@@ -59,10 +59,36 @@ export function layout(root, folded) {
 }
 
 /**
+ * The layout for phones: left to right, one step under another, so the map is
+ * long rather than wide. Open nodes sit halfway down their children.
+ */
+export function longLayout(root, folded) {
+  const nodes = [];
+  let nextY = NODE.longPad;
+
+  const place = (node, depth, branch, parent) => {
+    const placed = { node, depth, branch, parent, x: NODE.longPad + depth * (NODE.width + NODE.longGapX) };
+    nodes.push(placed);
+    const children = folded.has(node.id) ? [] : node.children;
+    if (!children.length) {
+      placed.y = nextY;
+      nextY += NODE.height + NODE.longGapY;
+    } else {
+      const placedChildren = children.map((child, i) => place(child, depth + 1, depth ? branch : i, placed));
+      placed.y = (placedChildren[0].y + placedChildren.at(-1).y) / 2;
+    }
+    return placed;
+  };
+
+  place(root, 0, 0, null);
+  return { nodes };
+}
+
+/**
  * Apply the student's own arrangement. Moving a box carries the boxes under it,
  * so a node's shift is its own offset plus those of its parents.
  */
-export function arrange(nodes, offsets) {
+export function arrange(nodes, offsets, pad = PAD) {
   const placed = new Map();
   // Parents always come before their children.
   for (const item of nodes) {
@@ -82,7 +108,7 @@ export function arrange(nodes, offsets) {
   }
   return {
     nodes: list,
-    width: Math.max(...list.map((n) => n.x)) + NODE.width + PAD,
-    height: Math.max(...list.map((n) => n.y)) + NODE.height + PAD,
+    width: Math.max(...list.map((n) => n.x)) + NODE.width + pad,
+    height: Math.max(...list.map((n) => n.y)) + NODE.height + pad,
   };
 }
