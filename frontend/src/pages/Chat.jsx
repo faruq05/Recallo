@@ -342,7 +342,7 @@ export default function Chat() {
           </>
         )}
       </div>
-      <NodeChat asked={asked} onClose={() => setAsked(null)} aboveComposer />
+      <NodeChat asked={asked} />
     </div>
   );
 }

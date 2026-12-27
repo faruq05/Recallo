@@ -67,7 +67,7 @@ export default function MindMapDetail() {
         <IconButton label="Delete mind map" className="danger" onClick={remove}><Trash2 size={18} /></IconButton>
       </div>
       <MindMap key={map.map_id} map={map} onChange={setMap} onAsk={setAsked} />
-      <NodeChat asked={asked} />
+      <NodeChat asked={asked} orb />
     </div>
   );
 }

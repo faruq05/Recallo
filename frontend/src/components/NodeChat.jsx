@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link, useOutletContext } from "react-router-dom";
 import TextareaAutosize from "react-textarea-autosize";
-import { ArrowUp, Maximize2, Minus, Square } from "lucide-react";
+import { ArrowUp, Maximize2, Minus, Square, X } from "lucide-react";
 import IconButton from "./IconButton";
 import Markdown from "./Markdown";
 import RecalloVisual3D from "./RecalloVisual3D";
@@ -23,7 +23,7 @@ const inside = (left, top, element) => ({
 });
 
 /** The floating orb. It stays on screen, can be dragged, and opens the chat when tapped. */
-function ChatOrb({ title, unread, thinking, spot, setSpot, onOpen, aboveComposer }) {
+function ChatOrb({ title, unread, thinking, spot, setSpot, onOpen }) {
   const button = useRef(null);
   const drag = useRef(null);
 
@@ -69,7 +69,7 @@ function ChatOrb({ title, unread, thinking, spot, setSpot, onOpen, aboveComposer
   const label = title ? `Open chat about ${title}${unread ? ", new answer" : ""}` : "Open Recallo chat";
   return (
     <button type="button" ref={button}
-      className={`node-chat-logo ${aboveComposer ? "above-composer" : ""} ${thinking ? "thinking" : ""}`}
+      className={`node-chat-logo ${thinking ? "thinking" : ""}`}
       style={spot ? { left: spot.left, top: spot.top, right: "auto", bottom: "auto" } : undefined}
       aria-label={label} title={label}
       onPointerDown={start} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onClick={click}>
@@ -80,11 +80,12 @@ function ChatOrb({ title, unread, thinking, spot, setSpot, onOpen, aboveComposer
 }
 
 /**
- * The Recallo chat over a mind map. The orb is always on the page. Tapping it opens the chat,
- * and minimizing the chat goes back to the orb. `asked` is { mapId, nodeId, title } for the box
- * being asked about; until a box is picked the chat only asks the student to choose one.
+ * The Recallo chat over a mind map. `asked` is { mapId, nodeId, title } for the box being
+ * asked about; until a box is picked the chat only asks the student to choose one.
+ * With `orb` (the mind map page) the orb is always there: tapping it opens the chat, and
+ * minimizing goes back to it. Elsewhere there is no orb, and closing just hides the chat.
  */
-export default function NodeChat({ asked }) {
+export default function NodeChat({ asked, orb = false }) {
   const { refreshHistory } = useOutletContext();
   const [chats, setChats] = useState({});
   const [minimized, setMinimized] = useState(true);
@@ -181,9 +182,11 @@ export default function NodeChat({ asked }) {
   const minimize = () => setMinimized(true);
   const title = asked?.title;
 
+  if (minimized && !orb) return null;
+
   return createPortal(minimized ? (
     <ChatOrb title={title} unread={unread} thinking={loading} spot={orbSpot} setSpot={setOrbSpot}
-      onOpen={() => setMinimized(false)} aboveComposer={false} />
+      onOpen={() => setMinimized(false)} />
   ) : (
     <section className="node-chat" role="dialog" aria-label={asked ? `Chat about ${title}` : "Recallo chat"}
       ref={windowBox} style={windowSpot ? { left: windowSpot.left, top: windowSpot.top, right: "auto", bottom: "auto" } : undefined}
@@ -200,7 +203,9 @@ export default function NodeChat({ asked }) {
             <Maximize2 size={16} />
           </Link>
         )}
-        <IconButton label="Minimize chat" onClick={minimize}><Minus size={18} /></IconButton>
+        <IconButton label={orb ? "Minimize chat" : "Close chat"} onClick={minimize}>
+          {orb ? <Minus size={18} /> : <X size={18} />}
+        </IconButton>
       </header>
 
       <div className="node-chat-scroll" ref={scroller} aria-live="polite">

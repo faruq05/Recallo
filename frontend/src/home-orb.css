@@ -1,0 +1,12 @@
+/* Behind everything on the home page, and never in the way of a click. */
+.home-orb { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; opacity: .75; transform: translate3d(calc(62vw - 50%), calc(50vh - 50%), 0); will-change: transform; }
+@media (hover: none), (pointer: coarse) {
+  .home-orb { opacity: .5; }
+  .home-orb-float { animation: home-orb-float 14s ease-in-out infinite; }
+}
+@keyframes home-orb-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  33% { transform: translate3d(-14vw, -6vh, 0); }
+  66% { transform: translate3d(6vw, 7vh, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .home-orb-float { animation: none; } }
