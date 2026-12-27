@@ -20,7 +20,6 @@
 .node-chat-orb { display: block; width: 56px; height: 56px; border-radius: 50%; pointer-events: none; filter: drop-shadow(0 0 10px var(--glow)); }
 .node-chat-logo.thinking .node-chat-orb { animation: orb-breathe 1.6s ease-in-out infinite; }
 .node-chat-dot { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; border: 2px solid var(--surface-3); border-radius: 50%; background: var(--danger); }
-.node-chat-logo.above-composer { bottom: 10.5rem; }
 @keyframes orb-breathe {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.08); }
@@ -29,16 +28,13 @@
 @media (max-width: 899px) {
   .node-chat, .node-chat-logo { bottom: calc(5rem + env(safe-area-inset-bottom)); }
   .node-chat-logo { right: .9rem; }
-  .node-chat-logo.above-composer { bottom: calc(14.5rem + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 599px) {
   .node-chat { right: .5rem; left: .5rem; bottom: calc(.5rem + env(safe-area-inset-bottom)); width: auto; height: min(68dvh, 560px); }
   .node-chat-logo { width: 62px; height: 62px; }
   .node-chat-orb { width: 52px; height: 52px; }
   /* Above the buttons under the map. */
-  .node-chat-logo:not(.above-composer) { bottom: calc(10.25rem + env(safe-area-inset-bottom)); }
+  .node-chat-logo { bottom: calc(10.25rem + env(safe-area-inset-bottom)); }
   /* 16px stops iPhones from zooming in when the box is tapped. */
   .node-chat-composer textarea { font-size: 1rem; }
 }
-/* The note under the message box takes two lines on the narrowest phones. */
-@media (max-width: 359px) { .node-chat-logo.above-composer { bottom: calc(16.25rem + env(safe-area-inset-bottom)); } }
