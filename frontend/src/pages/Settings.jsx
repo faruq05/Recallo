@@ -1,4 +1,5 @@
 import { Moon, Sun } from "lucide-react";
+import Customise from "../components/Customise";
 import Loaded from "../components/Loaded";
 import { api } from "../lib/api";
 import { useTheme } from "../lib/theme";
@@ -30,7 +31,7 @@ export default function Settings() {
 
   return (
     <div className="page narrow">
-      <header className="page-head"><div><h1>Settings</h1><p>How Recallo looks and when it reaches you.</p></div></header>
+      <header className="page-head"><div><h1>Settings</h1><p>How Recallo looks, how it answers you and when it reaches you.</p></div></header>
       <div className="stack">
         <section className="panel setting">
           <div><h2 className="panel-title">Appearance</h2><p className="muted">Dark for late nights, light for daytime reading. Saved on this device.</p></div>
@@ -40,6 +41,7 @@ export default function Settings() {
             ))}
           </div>
         </section>
+        <Customise />
         <Loaded state={state} label="Loading settings" cards={1}>
           {(settings) => (
             <section className="panel">

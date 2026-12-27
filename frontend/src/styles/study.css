@@ -57,6 +57,7 @@
 .pick strong, .pick .small { display: block; }
 .exam-intro { display: grid; justify-items: start; gap: 1.25rem; padding: clamp(1.5rem, 4vw, 2.75rem); }
 .exam-intro .chip { white-space: normal; }
+.exam-level { display: grid; justify-items: start; gap: .5rem; }
 .exam-intro ul { display: grid; gap: 1rem; }
 .exam-intro li { display: flex; align-items: center; gap: 1rem; }
 .exam-intro li strong, .exam-intro li .muted { display: block; }
@@ -164,3 +165,9 @@
   .deck-controls .btn:nth-child(2) { order: -2; }
 }
 @media (hover: none) { .keys-hint { display: none; } }
+
+/* Customise Recall in Settings */
+.customise-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1.5rem; }
+.customise-group legend { float: left; width: 100%; grid-column: 1 / -1; margin: 0; font-size: .9375rem; font-weight: 700; color: var(--ink-strong); }
+.customise-group .wide { grid-column: 1 / -1; }
+@media (max-width: 599px) { .customise-group { grid-template-columns: minmax(0, 1fr); } }
